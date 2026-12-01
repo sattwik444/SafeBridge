@@ -81,6 +81,7 @@ async def api_post_chat(req: Request):
     return {
         "reply": result["reply"],
         "provider": result["provider"],
+        "error": result.get("error"),
         "messages": storage.list_messages(case_id),
     }
 
