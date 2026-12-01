@@ -47,6 +47,7 @@ class handler(BaseHTTPRequestHandler):
             {
                 "reply": result["reply"],
                 "provider": result["provider"],
+                "error": result.get("error"),
                 "messages": storage.list_messages(case_id),
             },
         )
