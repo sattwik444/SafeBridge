@@ -37,6 +37,18 @@ def has_llm_key():
     return bool(os.environ.get("GEMINI_API_KEY", "").strip() or os.environ.get("GROQ_API_KEY", "").strip())
 
 
+def _extract_gemini_text(data):
+    candidates = data.get("candidates") or []
+    if not candidates:
+        return ""
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    non_thought = [p.get("text", "").strip() for p in parts if isinstance(p, dict) and not p.get("thought") and p.get("text")]
+    if non_thought:
+        return "\n".join(non_thought).strip()
+    any_text = [p.get("text", "").strip() for p in parts if isinstance(p, dict) and p.get("text")]
+    return "\n".join(any_text).strip()
+
+
 def generate_support_reply(user_text, history=None, context=None):
     history = history or []
     context = context or {}
@@ -47,32 +59,58 @@ def generate_support_reply(user_text, history=None, context=None):
         f"category={context.get('category') or 'General'}]"
     )
 
+    last_error = None
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if gemini_key:
-        try:
-            contents = []
-            for h in history[-8:]:
-                role = "model" if h.get("sender") in ("llm", "manager", "responder") else "user"
-                contents.append({"role": role, "parts": [{"text": h.get("text", "")}]})
-            contents.append({"role": "user", "parts": [{"text": f"{ctx_note}\n{user_text}"}]})
+        contents = []
+        for h in history[-8:]:
+            role = "model" if h.get("sender") in ("llm", "manager", "responder") else "user"
+            contents.append({"role": role, "parts": [{"text": h.get("text", "")}]})
+        contents.append({"role": "user", "parts": [{"text": f"{ctx_note}\n{user_text}"}]})
 
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
-            resp = requests.post(
-                url,
-                json={
-                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                    "contents": contents,
-                    "generationConfig": {"temperature": 0.4, "maxOutputTokens": 180},
-                },
-                timeout=15,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if text:
-                return {"reply": text, "provider": "gemini-2.5-flash"}
-        except Exception:
-            pass
+        preferred = os.environ.get("GEMINI_MODEL", "").strip()
+        models = [
+            preferred,
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-3.8-flash",
+            "gemini-3.1-flash-lite",
+            "gemini-2.5-flash",
+        ]
+        seen = set()
+        for model in models:
+            if not model or model in seen:
+                continue
+            seen.add(model)
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+                resp = requests.post(
+                    url,
+                    headers={"x-goog-api-key": gemini_key, "Content-Type": "application/json"},
+                    json={
+                        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                        "contents": contents,
+                        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 400},
+                    },
+                    timeout=12,
+                )
+                if resp.status_code != 200:
+                    err_msg = ""
+                    try:
+                        err_msg = (resp.json().get("error") or {}).get("message", "")
+                    except Exception:
+                        err_msg = resp.text[:160]
+                    last_error = f"gemini({model}) HTTP {resp.status_code}: {err_msg}"
+                    if resp.status_code in (401, 403, 429):
+                        break
+                    continue
+
+                text = _extract_gemini_text(resp.json())
+                if text:
+                    return {"reply": text, "provider": model}
+                last_error = f"gemini({model}) empty text"
+            except Exception as exc:
+                last_error = f"gemini({model}) error: {type(exc).__name__}"
 
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     if groq_key:
@@ -86,14 +124,17 @@ def generate_support_reply(user_text, history=None, context=None):
             resp = requests.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
-                json={"model": "llama-3.3-70b-versatile", "messages": msgs, "temperature": 0.4, "max_tokens": 180},
-                timeout=15,
+                json={"model": "llama-3.3-70b-versatile", "messages": msgs, "temperature": 0.4, "max_tokens": 300},
+                timeout=12,
             )
             resp.raise_for_status()
             text = resp.json()["choices"][0]["message"]["content"].strip()
             if text:
                 return {"reply": text, "provider": "groq-llama-3.3-70b"}
-        except Exception:
-            pass
+        except Exception as exc:
+            last_error = f"groq error: {type(exc).__name__}"
 
-    return {"reply": _fallback_reply(user_text, context), "provider": "prototype-fallback"}
+    res = {"reply": _fallback_reply(user_text, context), "provider": "prototype-fallback"}
+    if last_error:
+        res["error"] = last_error
+    return res
