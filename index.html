@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>SafeBridge — Guided help when you need it</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="studio-shell" class="studio-shell">
+    <!-- Desktop Presenter / Demo Controls (hidden on mobile screens & clean-frame mode) -->
+    <aside id="presenter-panel" class="presenter-panel" aria-label="Prototype presenter controls">
+      <div class="presenter-brand">
+        <div class="presenter-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M8.5 12.5c1.2-1.8 5.8-1.8 7 0"/>
+          </svg>
+        </div>
+        <div>
+          <div class="presenter-title">SafeBridge Prototype</div>
+          <div class="presenter-sub">Interactive Competition Demo</div>
+        </div>
+      </div>
+
+      <div class="presenter-notice">
+        <strong>Simulation Notice:</strong> All emergency routes, partner cards, responder actions, and status updates are simulated for demonstration. No real emergency services, 112/911, GPS, or SMS networks are connected.
+      </div>
+
+      <div class="presenter-section" style="margin-top:0;padding-top:10px;">
+        <div class="presenter-label">Display Mode</div>
+        <div class="presenter-btn-group">
+          <button type="button" class="p-btn p-btn-primary" id="view-single-btn" data-action="view-single">Single Phone</button>
+          <button type="button" class="p-btn" id="view-dual-btn" data-action="view-dual">Dual View (Live)</button>
+        </div>
+      </div>
+
+      <div class="presenter-section">
+        <div class="presenter-label">Workspace Perspective</div>
+        <div class="presenter-btn-group">
+          <button type="button" class="p-btn" data-action="mode-phone">Phone Home</button>
+          <button type="button" class="p-btn" data-action="mode-seeker">User Interface</button>
+          <button type="button" class="p-btn" data-action="mode-child">Child Flow</button>
+          <button type="button" class="p-btn" data-action="mode-responder">Manager Interface</button>
+        </div>
+      </div>
+
+      <div class="presenter-section">
+        <details class="presenter-details">
+          <summary class="presenter-summary">
+            <span>Quick Demo Journeys</span>
+            <span class="summary-hint">Show ▾</span>
+          </summary>
+          <div class="presenter-flows" style="margin-top:8px;">
+            <button type="button" class="p-flow-btn" data-flow="PHONE"><span>Entry</span> Phone Home → Play Store / App Launch</button>
+            <button type="button" class="p-flow-btn" data-flow="AGE"><span>Age ID</span> Guest Visual Age Gate → Age-Adapted UI</button>
+            <button type="button" class="p-flow-btn" data-flow="LOCK"><span>Security</span> Login → Set PIN / Pattern / Password Lock</button>
+            <button type="button" class="p-flow-btn" data-flow="DISGUISE"><span>Disguise</span> User Login → Clock / Calendar / Music / Calc</button>
+            <button type="button" class="p-flow-btn" data-flow="MANAGER"><span>Manager</span> Manager Login → Response Center UI</button>
+            <button type="button" class="p-flow-btn" data-flow="A"><span>Flow A</span> Immediate Help → Status → Connection Loss → Case</button>
+            <button type="button" class="p-flow-btn" data-flow="B"><span>Flow B</span> Specific Help → Domestic Violence → Route</button>
+            <button type="button" class="p-flow-btn" data-flow="C"><span>Flow C</span> Authority / Police Issue → Independent Legal</button>
+            <button type="button" class="p-flow-btn" data-flow="D"><span>Flow D</span> Child Protection (5+ yrs) → Simple Help</button>
+            <button type="button" class="p-flow-btn" data-flow="E"><span>Flow E</span> Someone Else Needs Help → Child → Urgent</button>
+            <button type="button" class="p-flow-btn" data-flow="F"><span>Flow F</span> Manager → Person Profile &amp; Repeat Cases</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="presenter-section">
+        <div class="presenter-label">Live Simulation State</div>
+        <div class="presenter-toggles">
+          <button type="button" class="p-chip" id="toggle-auth-btn" data-action="toggle-auth">Auth: Signed out</button>
+          <button type="button" class="p-chip" id="toggle-conn-btn" data-action="toggle-connection">Network: Online</button>
+          <button type="button" class="p-chip" id="reset-demo-btn" data-action="reset-demo" style="grid-column:1 / -1;">Reset Demo</button>
+        </div>
+      </div>
+
+      <div class="presenter-section">
+        <div class="presenter-label">Export &amp; Docs</div>
+        <div class="presenter-btn-group">
+          <button type="button" class="p-btn" data-action="open-storyboard">Print / PDF Gallery</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Device Viewport -->
+    <main class="device-stage">
+      <div id="device-frame" class="device-frame" role="application" aria-label="SafeBridge mobile application">
+        <!-- Subtle status bar for mobile frame -->
+        <div class="device-statusbar" aria-hidden="true">
+          <span class="sb-time" id="sb-clock">9:42 PM</span>
+          <div class="sb-icons">
+            <span id="sb-net-pill" class="sb-net-pill">5G</span>
+            <span class="sb-battery">
+              <span class="sb-battery-fill"></span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Screen Mount -->
+        <div id="app-root" class="app-root"></div>
+
+        <!-- Phone System Navigation Bar (|||, O, <) -->
+        <nav id="phone-sysnav" class="phone-sysnav" aria-label="Phone system navigation"></nav>
+
+        <!-- Modal / Sheet Mount -->
+        <div id="modal-root" class="modal-root" hidden></div>
+
+        <!-- Toast Notification -->
+        <div id="toast-root" class="toast-root" aria-live="polite"></div>
+      </div>
+
+      <!-- Dual-Screen Live Demo inside main stage (keeps left Demo Controls visible) -->
+      <div id="dual-phones-stage" class="dual-phones-stage" hidden></div>
+
+      <button type="button" id="restore-presenter-btn" class="restore-presenter-btn" hidden data-action="toggle-clean-frame">
+        Show Demo Controls
+      </button>
+    </main>
+  </div>
+
+  <!-- Storyboard Print / Export View -->
+  <section id="storyboard-view" class="storyboard-view" hidden aria-label="Screen gallery for PDF export"></section>
+
+  <script src="data.js"></script>
+  <script src="state.js"></script>
+  <script src="audio.js"></script>
+  <script src="screens-phone-and-disguise.js"></script>
+  <script src="screens-seeker.js"></script>
+  <script src="screens-child-and-account.js"></script>
+  <script src="screens-responder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

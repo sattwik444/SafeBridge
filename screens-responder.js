@@ -1,0 +1,323 @@
+(function () {
+  const DATA = window.SAFEBRIDGE_DATA;
+  const I = DATA.icons;
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.SafeBridgeScreensResponder = {
+    renderDashboard(state) {
+      const cases = state.responder.cases;
+      const filter = state.responder.filter;
+      const filtered = cases.filter(c => {
+        if (filter === 'all') return true;
+        if (filter === 'immediate') return c.priority === 'Immediate';
+        if (filter === 'high') return c.priority === 'High priority';
+        if (filter === 'followup') return c.status.toLowerCase().includes('follow');
+        if (filter === 'awaiting') return c.status.toLowerCase().includes('awaiting');
+        return true;
+      });
+
+      const prioBadge = (p) => {
+        if (p === 'Immediate') return 'badge-urgent';
+        if (p === 'High priority') return 'badge-amber';
+        return 'badge-teal';
+      };
+
+      return `
+        <div class="screen-scroll responder-scroll">
+          <div class="card card-tint-teal" style="padding:10px 12px;font-size:12.5px;">
+            <strong>Verified Partner Portal — Prototype:</strong> Fictional prototype cases showing role-based access, safe-contact rules, and escalation accountability.
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <span class="badge badge-amber" style="margin-bottom:4px;">Manager Interface</span>
+              <h1 class="screen-title" style="font-size:22px;">Response Center</h1>
+              <p class="muted-text">Role: ${esc(state.user.name || 'Duty Coordinator')} (Access Logged)</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="security-settings">Security</button>
+          </div>
+
+          <div class="kpi-grid">
+            <button type="button" class="kpi-card full ${filter === 'all' ? 'active' : ''}" data-action="resp-filter" data-filter="all">
+              <span class="kpi-label">Active cases (${cases.length} live in queue)</span>
+              <span class="kpi-num">${(state.responder.summary && state.responder.summary.active) || (cases.length + 21)}</span>
+            </button>
+            <button type="button" class="kpi-card ${filter === 'immediate' ? 'active' : ''}" data-action="resp-filter" data-filter="immediate">
+              <div class="kpi-num" style="color:var(--urgent-red);">${cases.filter(c => c.priority === 'Immediate').length}</div>
+              <div class="kpi-label">Immediate</div>
+            </button>
+            <button type="button" class="kpi-card ${filter === 'high' ? 'active' : ''}" data-action="resp-filter" data-filter="high">
+              <div class="kpi-num" style="color:var(--amber-accent);">${cases.filter(c => c.priority === 'High priority').length}</div>
+              <div class="kpi-label">High priority</div>
+            </button>
+            <button type="button" class="kpi-card ${filter === 'followup' ? 'active' : ''}" data-action="resp-filter" data-filter="followup">
+              <div class="kpi-num">${cases.filter(c => c.status.toLowerCase().includes('follow') || c.status.toLowerCase().includes('previously')).length}</div>
+              <div class="kpi-label">Follow-up</div>
+            </button>
+            <button type="button" class="kpi-card ${filter === 'awaiting' ? 'active' : ''}" data-action="resp-filter" data-filter="awaiting">
+              <div class="kpi-num">${cases.filter(c => c.status.toLowerCase().includes('awaiting')).length}</div>
+              <div class="kpi-label">Awaiting response</div>
+            </button>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:14.5px;">Priority Queue (${filtered.length} shown)</strong>
+            ${filter !== 'all' ? `<button type="button" class="btn btn-ghost btn-sm" data-action="resp-filter" data-filter="all">Show all</button>` : ''}
+          </div>
+
+          <div class="option-list">
+            ${filtered.map(c => {
+              const person = (state.responder.people || []).find(p => p.id === c.personId);
+              const count = person ? person.history.length : 1;
+              return `
+                <button type="button" class="card" style="width:100%;text-align:left;display:flex;flex-direction:column;gap:6px;" data-action="resp-open-case" data-id="${esc(c.id)}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong style="font-size:16px;">${esc(c.id)} · ${esc(c.personName || c.personType)}</strong>
+                    <span class="badge ${prioBadge(c.priority)}">${esc(c.priority)}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:13.5px;color:var(--ink-secondary);">${esc(c.category)} · ${esc(c.status)}</span>
+                    ${count > 1 ? `<span class="badge badge-amber">Repeat (${count} cases)</span>` : ''}
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-muted);">
+                    <span>${esc(c.locationStatus)}</span>
+                    ${c.delayed ? `<span style="color:var(--urgent-red);font-weight:700;">Response delayed</span>` : `<span>${esc(c.responder)}</span>`}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    },
+
+    renderCaseDetail(state) {
+      const c = state.responder.cases.find(x => x.id === state.responder.selectedCaseId) || state.responder.cases[0];
+      const unlocked = !!state.responder.unlockedSensitiveIds[c.id];
+      const person = (state.responder.people || []).find(p => p.id === c.personId);
+      const caseCount = person ? person.history.length : 1;
+
+      return `
+        <div class="screen-scroll responder-scroll">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <span class="badge ${c.priority === 'Immediate' ? 'badge-urgent' : 'badge-amber'}">${esc(c.priority)}</span>
+              <h1 class="screen-title" style="margin-top:6px;">Case ${esc(c.id)}</h1>
+            </div>
+            ${c.delayed ? `<button type="button" class="btn btn-urgent-outline btn-sm" data-nav="responder-escalation">Delayed Alert</button>` : ''}
+          </div>
+
+          <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13.5px;">
+            <div><span class="muted-text">Person</span><div><strong>${esc(c.personName || c.personType)}</strong></div></div>
+            <div><span class="muted-text">Assistance requested</span><div><strong>${esc(c.category)}</strong></div></div>
+            <div><span class="muted-text">Current status</span><div><strong>${esc(c.status)}</strong></div></div>
+            <div><span class="muted-text">Responder</span><div><strong>${esc(c.responder)}</strong></div></div>
+          </div>
+
+          ${person ? `
+            <button type="button" class="card ${caseCount > 1 ? 'card-tint-amber' : 'card-tint-teal'}" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;" data-action="resp-open-person" data-person-id="${esc(person.id)}">
+              <div>
+                <div style="font-weight:800;font-size:14.5px;color:var(--ink-primary);">
+                  Person Profile: ${esc(person.name)} (${caseCount} ${caseCount === 1 ? 'case' : 'cases'})
+                </div>
+                <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">
+                  ${caseCount > 1
+                    ? `Repeat request — previously assisted on earlier case. Tap to view full history.`
+                    : `1st recorded case for this person. Tap to view profile.`}
+                </div>
+              </div>
+              ${I.chevronRight}
+            </button>
+          ` : ''}
+
+          <div class="card card-tint-amber" style="font-size:13.5px;">
+            <strong>Safe Contact Rule:</strong> ${esc(c.commPreference)}
+          </div>
+
+          <div class="card">
+            <h2 class="section-title" style="margin-bottom:10px;">Case Timeline</h2>
+            <div class="timeline">
+              ${c.timeline.map(t => `
+                <div class="tl-item">
+                  <div class="tl-dot ${t.done ? 'done' : 'active'}">${t.done ? '✓' : '⏳'}</div>
+                  <div class="tl-content">
+                    <strong>${esc(t.label)}</strong>
+                    <span>${esc(t.time)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card" style="border:1.5px solid #B6CBD1;background:#F8FBFC;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;">
+                ${I.lock} Restricted Sensitive Information
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="resp-toggle-sensitive" data-id="${esc(c.id)}">
+                ${unlocked ? 'Lock view' : 'Unlock (Logged)'}
+              </button>
+            </div>
+            ${unlocked ? `
+              <p class="body-text" style="font-size:13.5px;margin-top:8px;">${esc(c.sensitiveSummary)}</p>
+            ` : `
+              <p class="muted-text" style="margin-top:6px;">Separated &amp; access-controlled. Viewing sensitive notes writes an entry to the audit log.</p>
+            `}
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;min-height:44px;" data-action="resp-contact" data-id="${esc(c.id)}">Contact</button>
+            <button type="button" class="btn btn-soft-teal btn-sm" style="width:100%;min-height:44px;" data-action="resp-update-status" data-id="${esc(c.id)}">Update status</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="width:100%;min-height:44px;" data-action="resp-assign" data-id="${esc(c.id)}">Assign responder</button>
+            <button type="button" class="btn btn-urgent-outline btn-sm" style="width:100%;min-height:44px;" data-nav="responder-escalation">Escalate</button>
+          </div>
+          <button type="button" class="btn btn-secondary" data-action="resp-add-note" data-id="${esc(c.id)}">Add internal note</button>
+
+          <div class="card">
+            <strong style="font-size:13.5px;">Support Chat Log (${(c.messages || []).length})</strong>
+            <div class="chat-thread" style="margin-top:8px;max-height:180px;overflow-y:auto;">
+              ${(c.messages && c.messages.length)
+                ? c.messages.map(m => `
+                  <div class="chat-msg ${m.sender === 'user' ? 'user' : 'responder'}" style="font-size:13px;">
+                    <div>${esc(m.text)}</div>
+                    <div class="chat-meta">${esc(m.sender === 'user' ? 'Caller' : m.sender === 'manager' ? 'Manager' : 'AI Support')} · ${esc(m.time || '')}</div>
+                  </div>
+                `).join('')
+                : `<p class="muted-text">No chat messages yet for this case.</p>`}
+            </div>
+            <div style="display:flex;gap:6px;margin-top:10px;">
+              <input id="resp-chat-inp" class="input" style="min-height:40px;font-size:13.5px;" type="text" placeholder="Send Manager reply to caller…" />
+              <button type="button" class="btn btn-primary btn-sm" data-action="resp-send-chat" data-id="${esc(c.id)}">Send</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <strong style="font-size:13.5px;">Audit / Activity Log</strong>
+            <ul style="margin:6px 0 0 18px;padding:0;font-size:12.5px;color:var(--ink-secondary);line-height:1.45;">
+              ${c.auditLog.map(item => `<li>${esc(item)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    },
+
+    renderEscalation(state) {
+      const c = state.responder.cases.find(x => x.id === state.responder.selectedCaseId) || state.responder.cases[0];
+      return `
+        <div class="screen-scroll responder-scroll">
+          <div class="card card-tint-urgent" style="display:flex;flex-direction:column;gap:6px;">
+            <span class="badge badge-urgent" style="align-self:flex-start;">Accountability Check</span>
+            <h1 class="screen-title" style="font-size:22px;color:#7D1D1D;">Response delayed</h1>
+            <p class="body-text" style="color:#5B1F1F;">
+              Assigned responder for <strong>${esc(c.id)}</strong> has not acknowledged the case within the expected response window.
+            </p>
+          </div>
+
+          <div class="card" style="font-size:13.5px;">
+            <strong>Current assignment:</strong> ${esc(c.responder)}<br/>
+            <strong>Priority:</strong> ${esc(c.priority)}<br/>
+            <strong>Safe contact rule:</strong> ${esc(c.commPreference)}
+          </div>
+
+          <div class="card card-tint-teal" style="font-size:13px;">
+            <strong>Prototype Scope Note:</strong> This workflow demonstrates internal escalation and audit accountability. Software cannot force an external organization to act.
+          </div>
+
+          <div class="option-list">
+            <button type="button" class="btn btn-primary" data-action="esc-action" data-type="reminder">Send reminder</button>
+            <button type="button" class="btn btn-amber" data-action="esc-action" data-type="supervisor">Escalate to supervisor</button>
+            <button type="button" class="btn btn-soft-teal" data-action="esc-action" data-type="reassign">Reassign case</button>
+            <button type="button" class="btn btn-secondary" data-action="esc-action" data-type="received">Mark response received</button>
+          </div>
+        </div>
+      `;
+    },
+
+    renderPeopleList(state) {
+      const people = state.responder.people || [];
+      return `
+        <div class="screen-scroll responder-scroll">
+          <div>
+            <span class="badge badge-amber">Manager Directory</span>
+            <h1 class="screen-title" style="font-size:22px;margin-top:6px;">Person Profiles &amp; History</h1>
+            <p class="body-text" style="margin-top:4px;font-size:14px;">
+              Recorded only in the Manager Response Center so repeat requests are recognized even when nothing is stored on the user's phone.
+            </p>
+          </div>
+
+          <div class="option-list">
+            ${people.map(p => `
+              <button type="button" class="card" style="width:100%;text-align:left;display:flex;flex-direction:column;gap:6px;" data-action="resp-open-person" data-person-id="${esc(p.id)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong style="font-size:16px;">${esc(p.name)}</strong>
+                  <span class="badge ${p.history.length > 1 ? 'badge-amber' : 'badge-teal'}">
+                    ${p.history.length} ${p.history.length === 1 ? 'case' : 'cases'}
+                  </span>
+                </div>
+                <div style="font-size:13px;color:var(--ink-secondary);">${esc(p.personType)} · ID: ${esc(p.id)}</div>
+                <div style="font-size:12.5px;color:var(--ink-muted);">
+                  Latest: ${esc(p.history[0]?.caseId || '—')} (${esc(p.history[0]?.category || '')}) · Tap to open profile →
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    },
+
+    renderPersonProfile(state) {
+      const people = state.responder.people || [];
+      const p = people.find(x => x.id === state.responder.selectedPersonId) || people[0];
+      const count = p.history.length;
+
+      return `
+        <div class="screen-scroll responder-scroll">
+          <div>
+            <span class="badge ${count > 1 ? 'badge-amber' : 'badge-teal'}">
+              ${count > 1 ? `Repeat Contact (${count} Cases Recorded)` : '1 Case Recorded'}
+            </span>
+            <h1 class="screen-title" style="margin-top:6px;">${esc(p.name)}</h1>
+            <p class="muted-text">${esc(p.personType)} · Profile ID ${esc(p.id)}</p>
+          </div>
+
+          ${count > 1 ? `
+            <div class="card card-tint-amber" style="font-size:13.5px;">
+              <strong>Repeat Assistance Notice:</strong> This person has reached out <strong>${count} times</strong>. Earlier case (${esc(p.history[p.history.length - 1].caseId)}) was assisted by <strong>${esc(p.history[p.history.length - 1].assistedBy)}</strong>.
+            </div>
+          ` : ''}
+
+          <div class="card" style="font-size:13.5px;">
+            <strong>Manager Safety Notes:</strong>
+            <div style="margin-top:4px;color:var(--ink-secondary);">${esc(p.notes)}</div>
+          </div>
+
+          <div style="font-weight:700;font-size:14.5px;">Recorded Cases from ${esc(p.name)}</div>
+
+          <div class="option-list">
+            ${p.history.map(h => `
+              <button type="button" class="card" style="width:100%;text-align:left;display:flex;flex-direction:column;gap:5px;" data-action="resp-open-case" data-id="${esc(h.caseId)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong>${esc(h.occurrence)}: ${esc(h.caseId)}</strong>
+                  <span class="badge ${h.status.includes('Previously') ? 'badge-sage' : 'badge-amber'}">${esc(h.status)}</span>
+                </div>
+                <div style="font-size:13.5px;color:var(--ink-secondary);">${esc(h.category)} · ${esc(h.date)}</div>
+                <div style="font-size:12.5px;color:var(--ink-muted);">Handled by: ${esc(h.assistedBy)}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="card card-tint-teal" style="font-size:12.5px;">
+            <strong>Zero Device Footprint:</strong> Case records are stored only here in the Manager interface—never shown on the user's SafeBridge app.
+          </div>
+        </div>
+      `;
+    }
+  };
+})();

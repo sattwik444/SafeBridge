@@ -1,0 +1,99 @@
+import os
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend import llm, storage
+
+load_dotenv()
+
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = FastAPI(title="SafeBridge Prototype API")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("startup")
+def _startup():
+    storage.init_db()
+
+
+@app.get("/api/health")
+def api_health():
+    return {
+        "ok": True,
+        "db": storage.get_storage_mode(),
+        "llmConfigured": llm.has_llm_key(),
+    }
+
+
+@app.get("/api/cases")
+def api_get_cases():
+    return storage.list_cases_and_people()
+
+
+@app.post("/api/cases")
+async def api_post_case(req: Request):
+    payload = await req.json()
+    return storage.create_case(payload)
+
+
+@app.patch("/api/cases/{case_id}")
+async def api_patch_case(case_id: str, req: Request):
+    patch = await req.json()
+    updated = storage.update_case(case_id, patch)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return {"case": updated}
+
+
+@app.get("/api/people")
+def api_get_people():
+    data = storage.list_cases_and_people()
+    return {"people": data["people"]}
+
+
+@app.get("/api/chat")
+def api_get_chat(case_id: str = "SB-4P12"):
+    return {"messages": storage.list_messages(case_id)}
+
+
+@app.post("/api/chat")
+async def api_post_chat(req: Request):
+    payload = await req.json()
+    case_id = (payload.get("caseId") or "SB-4P12").strip()
+    user_text = (payload.get("text") or "").strip()
+    context = payload.get("context") or {}
+    if not user_text:
+        raise HTTPException(status_code=400, detail="Empty message")
+
+    history = storage.list_messages(case_id)
+    storage.add_message(case_id, "user", user_text)
+    result = llm.generate_support_reply(user_text, history=history, context=context)
+    storage.add_message(case_id, "llm", result["reply"])
+    return {
+        "reply": result["reply"],
+        "provider": result["provider"],
+        "messages": storage.list_messages(case_id),
+    }
+
+
+@app.post("/api/reset")
+def api_reset():
+    storage.init_db(force_reseed=True)
+    return storage.list_cases_and_people()
+
+
+@app.get("/")
+def serve_index():
+    return FileResponse(os.path.join(ROOT_DIR, "index.html"))
+
+
+app.mount("/", StaticFiles(directory=ROOT_DIR, html=True), name="static")
