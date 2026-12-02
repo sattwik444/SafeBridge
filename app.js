@@ -310,6 +310,12 @@
       render();
       return;
     }
+    if (st.screen === 'child-flow' && (st.ageGate.selectedAge === '3-5' || st.ageGate.selectedAge === '6-8')) {
+      st.ageGate.selectedAge = null;
+      st.history = st.history.filter(s => s !== 'child-flow' && s !== 'child-emergency' && s !== 'age-gate');
+      navigate('age-gate', false);
+      return;
+    }
     const prev = st.history.pop();
     navigate(prev || 'home', false);
   }
@@ -428,6 +434,13 @@
           <button type="button" class="nav-item ${mActive('sec')}" data-nav="profile">${I.lock}<span>Security</span></button>
         </nav>
       `;
+    }
+
+    if (
+      (st.screen === 'child-flow' || st.screen === 'child-emergency') &&
+      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-5' || st.ageGate.selectedAge === '6-8')
+    ) {
+      return '';
     }
 
     if (Store.isEmergencyScreen()) {

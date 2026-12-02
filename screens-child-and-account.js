@@ -106,7 +106,7 @@
             <button type="button" class="btn btn-secondary" style="min-height:54px;font-size:17px;border-color:#B6D1E6;" data-nav="responder-chat">
               Talk to someone
             </button>
-            <button type="button" class="btn btn-ghost" data-nav="child-flow">Go back</button>
+            <button type="button" class="btn btn-ghost" data-action="go-back">Go back</button>
           </div>
         </div>
       `;
