@@ -60,6 +60,26 @@ def api_get_people():
     return {"people": data["people"]}
 
 
+@app.get("/api/calls")
+def api_get_calls(id: str | None = None):
+    return storage.get_call(id)
+
+
+@app.post("/api/calls")
+async def api_post_call(req: Request):
+    payload = await req.json()
+    return storage.create_call(payload)
+
+
+@app.patch("/api/calls/{call_id}")
+async def api_patch_call(call_id: str, req: Request):
+    patch = await req.json()
+    updated = storage.update_call(call_id, patch)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Call not found")
+    return updated
+
+
 @app.get("/api/chat")
 def api_get_chat(case_id: str = "SB-4P12"):
     return {"messages": storage.list_messages(case_id)}

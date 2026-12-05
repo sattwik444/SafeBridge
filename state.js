@@ -162,6 +162,17 @@
         connected: false
       },
 
+      childCall: {
+        active: false,
+        callId: null,
+        caseId: null,
+        status: 'idle', // 'idle' | 'connecting' | 'connected-live' | 'connected-sim'
+        seconds: 0,
+        muted: false,
+        speaker: true,
+        greetingNote: ''
+      },
+
       someoneElse: {
         who: null,
         danger: null,
@@ -193,6 +204,9 @@
         selectedCaseId: 'SB-4P12',
         selectedPersonId: 'USR-2041',
         unlockedSensitiveIds: {},
+        incomingCall: null,
+        activeCallId: null,
+        callMuted: false,
         summary: { active: 24, immediate: 1, high: 1, followup: 1, awaiting: 1 },
         cases: JSON.parse(JSON.stringify(DATA.initialResponderCases)),
         people: JSON.parse(JSON.stringify(DATA.initialManagerPeople))

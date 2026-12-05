@@ -1635,6 +1635,187 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-color: #A8CEED;
 }
 
+/* Child In-App Voice Call Screen (3–7 "I want to talk to someone") */
+.child-call-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 20px 26px;
+  background: linear-gradient(180deg, #E8F4FA 0%, #F4F9F5 55%, #FFFFFF 100%);
+  text-align: center;
+}
+
+.call-top-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1px solid #D5E6F2;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #16405B;
+  box-shadow: 0 2px 8px rgba(15, 92, 102, 0.06);
+}
+
+.call-center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.call-avatar-ring {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 92, 102, 0.08);
+  transition: transform 0.3s ease;
+}
+
+.call-avatar-ring.ringing {
+  animation: callPulse 1.6s infinite ease-in-out;
+  background: rgba(35, 107, 158, 0.14);
+}
+
+.call-avatar-ring.connected {
+  background: rgba(37, 109, 77, 0.12);
+}
+
+.call-avatar-core {
+  width: 102px;
+  height: 102px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 24px rgba(21, 54, 79, 0.12);
+}
+
+@keyframes callPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(35, 107, 158, 0.25); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(35, 107, 158, 0); }
+}
+
+.call-agent-name {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: #13344C;
+}
+
+.call-status-sub {
+  margin: 0;
+  max-width: 270px;
+  font-size: 14px;
+  color: #3D5A70;
+  line-height: 1.42;
+}
+
+.call-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F5C66;
+  margin-top: 2px;
+}
+
+.call-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 22px;
+}
+
+.call-wave span {
+  width: 4px;
+  height: 8px;
+  border-radius: 999px;
+  background: #256D4D;
+  animation: callWave 1s infinite ease-in-out;
+}
+
+.call-wave span:nth-child(2) { animation-delay: 0.15s; }
+.call-wave span:nth-child(3) { animation-delay: 0.3s; }
+.call-wave span:nth-child(4) { animation-delay: 0.45s; }
+.call-wave span:nth-child(5) { animation-delay: 0.6s; }
+
+@keyframes callWave {
+  0%, 100% { height: 6px; opacity: 0.5; }
+  50% { height: 20px; opacity: 1; }
+}
+
+.call-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.call-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  color: #334E61;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.call-btn-circle {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 1.5px solid #D5E2EC;
+  display: grid;
+  place-items: center;
+  color: #1A3A4F;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.call-action-btn.active .call-btn-circle {
+  background: #0F5C66;
+  border-color: #0F5C66;
+  color: #FFFFFF;
+}
+
+.call-end-btn {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: none;
+  background: #DC2626;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
+}
+
+.incoming-call-card {
+  background: #FEF2F2;
+  border: 2px solid #FCA5A5;
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: 0 4px 14px rgba(185, 28, 28, 0.1);
+}
+
+.incoming-call-card.live {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  box-shadow: 0 4px 14px rgba(21, 128, 61, 0.1);
+}
+
 /* =========================================================
    Working Disguise Utility Apps (Clock, Calendar, Music, Calc)
    ========================================================= */

@@ -29,8 +29,35 @@
         return 'badge-teal';
       };
 
+      const incCall = state.responder.incomingCall;
+      const showIncoming = incCall && (incCall.status === 'ringing' || (incCall.status === 'accepted' && state.responder.activeCallId === incCall.id));
+
       return `
         <div class="screen-scroll responder-scroll">
+          ${showIncoming ? `
+            <div class="incoming-call-card ${incCall.status === 'accepted' ? 'live' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="pulse-dot ${incCall.status === 'ringing' ? 'urgent' : ''}" style="${incCall.status === 'accepted' ? 'background:#16A34A;' : ''}"></span>
+                  <strong>${incCall.status === 'ringing' ? 'Incoming Child Voice Call' : 'Live Voice Call Connected'}</strong>
+                </div>
+                <span class="badge ${incCall.status === 'ringing' ? 'badge-urgent' : 'badge-sage'}">${esc(incCall.caseId)}</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;">
+                ${esc(incCall.callerLabel || 'Child (3–7 years)')} · Tap Accept to talk live via microphone.
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                ${incCall.status === 'ringing' ? `
+                  <button type="button" class="btn btn-primary btn-sm" style="background:#15803D;border-color:#15803D;" data-action="resp-accept-call" data-id="${esc(incCall.id)}">Accept Live Call</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="resp-decline-call" data-id="${esc(incCall.id)}">Decline</button>
+                ` : `
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="resp-toggle-call-mute">${state.responder.callMuted ? 'Unmute Mic' : 'Mute Mic'}</button>
+                  <button type="button" class="btn btn-primary btn-sm" style="background:#B91C1C;border-color:#B91C1C;" data-action="resp-end-call" data-id="${esc(incCall.id)}">End Call</button>
+                `}
+              </div>
+            </div>
+          ` : ''}
+
           <div class="card card-tint-teal" style="padding:10px 12px;font-size:12.5px;">
             <strong>Verified Partner Portal — Prototype:</strong> Fictional prototype cases showing role-based access, safe-contact rules, and escalation accountability.
           </div>

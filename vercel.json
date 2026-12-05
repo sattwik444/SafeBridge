@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/api/cases/(.*)", "destination": "/api/cases?id=$1" }
+    { "source": "/api/cases/(.*)", "destination": "/api/cases?id=$1" },
+    { "source": "/api/calls/(.*)", "destination": "/api/calls?id=$1" }
   ]
 }

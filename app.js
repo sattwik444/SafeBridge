@@ -18,6 +18,10 @@
 
   const HAS_HTTP = window.location.protocol.startsWith('http');
   let emergencyTimer = null;
+  let callFallbackTimer = null;
+  let callPollTimer = null;
+  let knownRemoteIceCount = 0;
+  let knownCallerIceCount = 0;
   let lastSyncSnapshot = '';
   let lastRenderedScreen = null;
   let isEmbedMode = false;
@@ -45,9 +49,13 @@
   }
 
   async function syncFromServer(forceRender = false) {
-    const data = await apiJson('/api/cases');
+    const [data, callData] = await Promise.all([
+      apiJson('/api/cases'),
+      Store.state.screen.startsWith('responder-') || Store.isManager() ? apiJson('/api/calls') : Promise.resolve(null)
+    ]);
     if (!data || !data.cases) return;
-    const snap = JSON.stringify({ cases: data.cases, people: data.people, summary: data.summary });
+    const incomingCall = callData ? callData.call : Store.state.responder.incomingCall;
+    const snap = JSON.stringify({ cases: data.cases, people: data.people, summary: data.summary, incomingCall });
     if (snap === lastSyncSnapshot && !forceRender) return;
     lastSyncSnapshot = snap;
 
@@ -55,6 +63,22 @@
     st.responder.cases = data.cases;
     st.responder.people = data.people || st.responder.people;
     st.responder.summary = data.summary || st.responder.summary;
+    if (callData) {
+      st.responder.incomingCall = callData.call || null;
+      if (st.responder.incomingCall && st.responder.activeCallId === st.responder.incomingCall.id) {
+        if (st.responder.incomingCall.status === 'ended') {
+          window.SafeBridgeAudio.closeCallPeer();
+          st.responder.activeCallId = null;
+        } else if (st.responder.incomingCall.callerIce && st.responder.incomingCall.callerIce.length > knownCallerIceCount) {
+          const fresh = st.responder.incomingCall.callerIce.slice(knownCallerIceCount);
+          knownCallerIceCount = st.responder.incomingCall.callerIce.length;
+          window.SafeBridgeAudio.addRemoteIceCandidates(fresh);
+        }
+      } else if (!st.responder.incomingCall && st.responder.activeCallId) {
+        window.SafeBridgeAudio.closeCallPeer();
+        st.responder.activeCallId = null;
+      }
+    }
 
     // Avoid interrupting active typing in inputs
     const activeEl = document.activeElement;
@@ -116,6 +140,190 @@
         });
       }
     }
+  }
+
+  function connectSimGreeting() {
+    clearTimeout(callFallbackTimer);
+    callFallbackTimer = null;
+    const st = Store.state;
+    if (st.screen !== 'child-call' || !st.childCall.active) return;
+    if (st.childCall.status === 'connected-live') return;
+    window.SafeBridgeAudio.stopRingback();
+    st.childCall.status = 'connected-sim';
+    st.childCall.seconds = 0;
+    st.childCall.greetingNote = '';
+    window.SafeBridgeAudio.playGreeting((ev) => {
+      if (ev === 'missing-file') {
+        Store.state.childCall.greetingNote = 'Audio placeholder: place assets/helper-greeting.mp3 to play custom voice';
+        if (Store.state.screen === 'child-call') render();
+      } else if (ev === 'playing') {
+        Store.state.childCall.greetingNote = '';
+        if (Store.state.screen === 'child-call') render();
+      }
+    });
+    window.SafeBridgeAudio.setGreetingMuted(!st.childCall.speaker);
+    render();
+  }
+
+  function stopCallTimers() {
+    clearTimeout(callFallbackTimer);
+    callFallbackTimer = null;
+    clearInterval(callPollTimer);
+    callPollTimer = null;
+  }
+
+  async function endChildVoiceCall(goToScreen = 'child-flow') {
+    stopCallTimers();
+    const st = Store.state;
+    const callId = st.childCall.callId;
+    window.SafeBridgeAudio.closeCallPeer();
+    st.childCall = {
+      active: false, callId: null, caseId: null,
+      status: 'idle', seconds: 0, muted: false, speaker: true, greetingNote: ''
+    };
+    if (callId && HAS_HTTP) {
+      apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'ended' })
+      });
+    }
+    if (goToScreen) navigate(goToScreen, false);
+  }
+
+  async function startChildVoiceCall() {
+    stopCallTimers();
+    const st = Store.state;
+    const caseId = genRefId();
+    const callId = `CALL-${caseId.slice(3)}`;
+    knownRemoteIceCount = 0;
+    st.child.selectedChoice = 'I want to talk to someone';
+    st.childCall = {
+      active: true,
+      callId,
+      caseId,
+      status: 'connecting',
+      seconds: 0,
+      muted: false,
+      speaker: true,
+      greetingNote: ''
+    };
+
+    window.SafeBridgeAudio.startRingback();
+    navigate('child-call', false);
+
+    // Log voice request case for Manager Response Center
+    submitLiveCaseToServer({
+      id: caseId,
+      category: 'Child Voice Call (3–7 yrs)',
+      priority: 'Immediate',
+      status: 'Awaiting response',
+      isActiveEmergency: true
+    });
+
+    // Hybrid: auto-connect to recorded helper greeting after 6s if no live responder answers
+    callFallbackTimer = setTimeout(() => {
+      connectSimGreeting();
+    }, 6000);
+
+    // Start WebRTC caller offer + register ringing call for Phone 2 (?demo=manager)
+    if (HAS_HTTP) {
+      const offerSdp = await window.SafeBridgeAudio.startCallerPeer(
+        (cand) => {
+          apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ callerIce: [cand] })
+          });
+        },
+        () => {
+          if (Store.state.childCall.active && Store.state.childCall.status !== 'connected-live') {
+            clearTimeout(callFallbackTimer);
+            window.SafeBridgeAudio.stopRingback();
+            window.SafeBridgeAudio.stopGreeting();
+            Store.state.childCall.status = 'connected-live';
+            Store.state.childCall.seconds = 0;
+            Store.state.childCall.greetingNote = '';
+            if (Store.state.screen === 'child-call') render();
+          }
+        }
+      );
+
+      await apiJson('/api/calls', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: callId,
+          caseId,
+          callerLabel: 'Child (3–7 years) — I want to talk to someone',
+          offerSdp: offerSdp || ''
+        })
+      });
+
+      callPollTimer = setInterval(async () => {
+        const cur = Store.state.childCall;
+        if (!cur.active || cur.callId !== callId) {
+          clearInterval(callPollTimer);
+          return;
+        }
+        const res = await apiJson(`/api/calls?id=${encodeURIComponent(callId)}`);
+        const call = res && res.call;
+        if (!call) return;
+        if (call.status === 'ended') {
+          endChildVoiceCall('child-flow');
+          toast('Call ended');
+          return;
+        }
+        if (call.status === 'accepted') {
+          clearTimeout(callFallbackTimer);
+          window.SafeBridgeAudio.stopRingback();
+          if (call.answerSdp) {
+            window.SafeBridgeAudio.stopGreeting();
+            const newIce = (call.calleeIce || []).slice(knownRemoteIceCount);
+            knownRemoteIceCount = (call.calleeIce || []).length;
+            await window.SafeBridgeAudio.applyCallerAnswer(call.answerSdp, newIce);
+            if (cur.status !== 'connected-live') {
+              cur.status = 'connected-live';
+              cur.seconds = 0;
+              cur.greetingNote = '';
+              if (Store.state.screen === 'child-call') render();
+            }
+          } else if (cur.status === 'connecting') {
+            connectSimGreeting();
+          }
+        }
+      }, 1300);
+    }
+  }
+
+  async function acceptIncomingCallAsManager(callId) {
+    const st = Store.state;
+    const call = st.responder.incomingCall;
+    if (!call || call.id !== callId) return;
+    knownCallerIceCount = (call.callerIce || []).length;
+
+    let answerSdp = '';
+    if (call.offerSdp) {
+      answerSdp = await window.SafeBridgeAudio.answerIncomingCall(
+        call.offerSdp,
+        call.callerIce || [],
+        (cand) => {
+          apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ calleeIce: [cand] })
+          });
+        },
+        () => {
+          toast('Live voice call connected');
+        }
+      ) || '';
+    }
+
+    st.responder.activeCallId = callId;
+    st.responder.callMuted = false;
+    await apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'accepted', answerSdp })
+    });
+    await syncFromServer(true);
+    toast(answerSdp ? 'Live microphone voice connected' : 'Accepted call (audio greeting mode)');
   }
 
   async function patchCaseOnServer(caseId, patch) {
@@ -365,6 +573,7 @@
       st.screen === 'play-store' ||
       st.screen === 'age-gate' ||
       st.screen === 'child-flow' ||
+      st.screen === 'child-call' ||
       st.screen === 'immediate-help' ||
       st.screen === 'app-lock'
     ) {
@@ -445,7 +654,7 @@
     }
 
     if (
-      (st.screen === 'child-flow' || st.screen === 'child-emergency') &&
+      (st.screen === 'child-flow' || st.screen === 'child-emergency' || st.screen === 'child-call') &&
       (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-7')
     ) {
       return '';
@@ -515,6 +724,7 @@
       case 'someone-else': return Seeker.renderSomeoneElse(st);
       case 'safe-communication': return Seeker.renderSafeCommunication(st);
       case 'child-flow': return ChildAcc.renderChildFlow(st);
+      case 'child-call': return ChildAcc.renderChildCall(st);
       case 'child-emergency': return ChildAcc.renderChildEmergency(st);
       case 'trusted-contacts': return ChildAcc.renderTrustedContacts(st);
       case 'rights': return ChildAcc.renderRights(st);
@@ -781,6 +991,7 @@
         goBack();
         break;
       case 'sys-home':
+        if (st.childCall.active) endChildVoiceCall(null);
         lockSessionIfConfigured();
         navigate('phone-home', false);
         break;
@@ -810,6 +1021,10 @@
           break;
         }
         if (st.screen === 'phone-home') break;
+        if (st.screen === 'child-call') {
+          endChildVoiceCall('child-flow');
+          break;
+        }
         if (st.screen === 'home' && !st.user.loggedIn) {
           st.ageGate.selectedAge = null;
           st.history = [];
@@ -1629,8 +1844,45 @@
         break;
       }
       case 'child-talk-now':
-        st.child.selectedChoice = 'I want to talk to someone';
-        navigate('responder-chat');
+        startChildVoiceCall();
+        break;
+      case 'call-connect-sim':
+        connectSimGreeting();
+        break;
+      case 'call-toggle-mute':
+        st.childCall.muted = !st.childCall.muted;
+        window.SafeBridgeAudio.setMicMuted(st.childCall.muted);
+        render();
+        break;
+      case 'call-toggle-speaker':
+        st.childCall.speaker = !st.childCall.speaker;
+        window.SafeBridgeAudio.setGreetingMuted(!st.childCall.speaker);
+        render();
+        break;
+      case 'call-end':
+        endChildVoiceCall('child-flow');
+        break;
+      case 'resp-accept-call':
+        acceptIncomingCallAsManager(actEl.getAttribute('data-id'));
+        break;
+      case 'resp-decline-call':
+      case 'resp-end-call': {
+        const cid = actEl.getAttribute('data-id');
+        window.SafeBridgeAudio.closeCallPeer();
+        st.responder.activeCallId = null;
+        st.responder.incomingCall = null;
+        apiJson(`/api/calls/${encodeURIComponent(cid)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'ended' })
+        }).then(() => syncFromServer(true));
+        render();
+        toast('Call ended');
+        break;
+      }
+      case 'resp-toggle-call-mute':
+        st.responder.callMuted = !st.responder.callMuted;
+        window.SafeBridgeAudio.setMicMuted(st.responder.callMuted);
+        render();
         break;
       case 'child-select-choice':
         st.child.selectedChoice = actEl.getAttribute('data-choice');
@@ -2067,18 +2319,12 @@
       }
       shouldRender = true;
     }
+    if (st.screen === 'child-call' && st.childCall.active && st.childCall.status.startsWith('connected-')) {
+      st.childCall.seconds = (st.childCall.seconds || 0) + 1;
+      shouldRender = true;
+    }
     if (shouldRender) render();
   }, 1000);
-
-  // Live polling for Manager Response Center (syncs live cases & chat across phones/tabs)
-  if (HAS_HTTP) {
-    syncFromServer(false);
-    setInterval(() => {
-      if (Store.state.screen.startsWith('responder-')) {
-        syncFromServer(false);
-      }
-    }, 2500);
-  }
 
   // URL Parameter support for direct screen capture / PDF export / two-device live demo
   const params = new URLSearchParams(window.location.search);
@@ -2167,4 +2413,14 @@
   }
 
   render();
+
+  // Live polling for Manager Response Center (syncs live cases, calls & chat across phones/tabs)
+  if (HAS_HTTP) {
+    syncFromServer(Store.state.screen.startsWith('responder-'));
+    setInterval(() => {
+      if (Store.state.screen.startsWith('responder-')) {
+        syncFromServer(false);
+      }
+    }, 1800);
+  }
 })();

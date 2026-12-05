@@ -92,6 +92,95 @@
       `;
     },
 
+    renderChildCall(state) {
+      const cc = state.childCall || {};
+      const isConnecting = cc.status === 'connecting';
+      const isLive = cc.status === 'connected-live';
+      const mins = String(Math.floor((cc.seconds || 0) / 60)).padStart(2, '0');
+      const secs = String((cc.seconds || 0) % 60).padStart(2, '0');
+
+      return `
+        <div class="child-call-shell">
+          <div class="call-top-pill">
+            <span class="pulse-dot ${isConnecting ? 'urgent' : ''}" style="${!isConnecting ? 'background:#22C55E;' : ''}"></span>
+            <span>${isConnecting ? 'Connecting…' : (isLive ? 'Live Voice Connected' : 'SafeBridge Helper Connected')}</span>
+          </div>
+
+          <div class="call-center-stage">
+            <div class="call-avatar-ring ${isConnecting ? 'ringing' : 'connected'}">
+              <div class="call-avatar-core">
+                <svg width="64" height="64" viewBox="0 0 80 80" aria-hidden="true">
+                  <circle cx="40" cy="40" r="36" fill="#E6F4EC"/>
+                  <path d="M22 68 C23 52, 30 46, 40 46 C50 46, 57 52, 58 68 Z" fill="#0F5C66"/>
+                  <circle cx="40" cy="31" r="12" fill="#F8D0B0"/>
+                  <path d="M28 30 C28 19, 52 19, 52 30 C49 24, 43 23, 40 24 C37 23, 31 24, 28 30 Z" fill="#4B3222"/>
+                  <circle cx="35.5" cy="31.5" r="1.7" fill="#1F2937"/>
+                  <circle cx="44.5" cy="31.5" r="1.7" fill="#1F2937"/>
+                  <path d="M36 37 Q40 40.5 44 37" fill="none" stroke="#8C4B3E" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+
+            <h1 class="call-agent-name">SafeBridge Helper</h1>
+            <p class="call-status-sub">
+              ${isConnecting
+                ? 'Connecting you gently to someone who will listen…'
+                : (isLive
+                    ? 'You are talking live with a SafeBridge helper.'
+                    : 'You are not in trouble. Listen and speak whenever you feel ready.')}
+            </p>
+
+            ${!isConnecting ? `
+              <div class="call-timer">${mins}:${secs}</div>
+              <div class="call-wave" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            ` : `
+              <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;font-size:12.5px;color:#235789;" data-action="call-connect-sim">
+                Connect helper audio now
+              </button>
+            `}
+
+            ${cc.greetingNote ? `
+              <div style="font-size:11.5px;color:#475569;background:rgba(255,255,255,0.75);padding:6px 12px;border-radius:999px;margin-top:4px;">
+                ${esc(cc.greetingNote)}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="call-controls-row">
+            <button type="button" class="call-action-btn ${cc.muted ? 'active' : ''}" data-action="call-toggle-mute" aria-label="${cc.muted ? 'Unmute' : 'Mute'}">
+              <span class="call-btn-circle">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  ${cc.muted ? '<line x1="2" y1="2" x2="22" y2="22"/>' : '<line x1="12" y1="19" x2="12" y2="23"/>'}
+                </svg>
+              </span>
+              <span>${cc.muted ? 'Muted' : 'Mute'}</span>
+            </button>
+
+            <button type="button" class="call-end-btn" data-action="call-end" aria-label="End call">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" transform="rotate(135 12 12)"/>
+              </svg>
+            </button>
+
+            <button type="button" class="call-action-btn ${cc.speaker ? 'active' : ''}" data-action="call-toggle-speaker" aria-label="Speaker">
+              <span class="call-btn-circle">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+              </span>
+              <span>Speaker</span>
+            </button>
+          </div>
+        </div>
+      `;
+    },
+
     renderChildEmergency(state) {
       const ch = state.child;
       return `
