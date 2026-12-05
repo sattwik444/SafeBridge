@@ -45,6 +45,17 @@ async def api_post_case(req: Request):
     return storage.create_case(payload)
 
 
+@app.patch("/api/cases")
+async def api_patch_case_query(req: Request, id: str = ""):
+    if not id:
+        raise HTTPException(status_code=400, detail="Missing case id")
+    patch = await req.json()
+    updated = storage.update_case(id, patch)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return {"case": updated}
+
+
 @app.patch("/api/cases/{case_id}")
 async def api_patch_case(case_id: str, req: Request):
     patch = await req.json()
@@ -69,6 +80,17 @@ def api_get_calls(id: str | None = None):
 async def api_post_call(req: Request):
     payload = await req.json()
     return storage.create_call(payload)
+
+
+@app.patch("/api/calls")
+async def api_patch_call_query(req: Request, id: str = ""):
+    if not id:
+        raise HTTPException(status_code=400, detail="Missing call id")
+    patch = await req.json()
+    updated = storage.update_call(id, patch)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Call not found")
+    return updated
 
 
 @app.patch("/api/calls/{call_id}")

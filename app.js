@@ -220,14 +220,9 @@
       isActiveEmergency: true
     });
 
-    // Hybrid: auto-connect to recorded helper greeting after 6s if no live responder answers
-    callFallbackTimer = setTimeout(() => {
-      connectSimGreeting();
-    }, 6000);
-
     // Start WebRTC caller offer + register ringing call for Phone 2 (?demo=manager)
     if (HAS_HTTP) {
-      const offerSdp = await window.SafeBridgeAudio.startCallerPeer(
+      const offerRes = await window.SafeBridgeAudio.startCallerPeer(
         (cand) => {
           apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
             method: 'PATCH',
@@ -247,15 +242,25 @@
         }
       );
 
+      if (!Store.state.childCall.active || Store.state.childCall.callId !== callId) {
+        return;
+      }
+
       await apiJson('/api/calls', {
         method: 'POST',
         body: JSON.stringify({
           id: callId,
           caseId,
           callerLabel: 'Child (3–7 years) — I want to talk to someone',
-          offerSdp: offerSdp || ''
+          offerSdp: offerRes ? offerRes.sdp : '',
+          callerIce: offerRes ? offerRes.ice : []
         })
       });
+
+      // Start 10s fallback timer AFTER call is live on server so Responder sees the ring even if mic prompt took a few seconds
+      callFallbackTimer = setTimeout(() => {
+        connectSimGreeting();
+      }, 10000);
 
       callPollTimer = setInterval(async () => {
         const cur = Store.state.childCall;
@@ -290,6 +295,10 @@
           }
         }
       }, 1300);
+    } else {
+      callFallbackTimer = setTimeout(() => {
+        connectSimGreeting();
+      }, 3000);
     }
   }
 
@@ -300,8 +309,9 @@
     knownCallerIceCount = (call.callerIce || []).length;
 
     let answerSdp = '';
+    let calleeIce = [];
     if (call.offerSdp) {
-      answerSdp = await window.SafeBridgeAudio.answerIncomingCall(
+      const ans = await window.SafeBridgeAudio.answerIncomingCall(
         call.offerSdp,
         call.callerIce || [],
         (cand) => {
@@ -313,14 +323,22 @@
         () => {
           toast('Live voice call connected');
         }
-      ) || '';
+      );
+      if (ans) {
+        answerSdp = ans.sdp || '';
+        calleeIce = ans.ice || [];
+      }
     }
 
     st.responder.activeCallId = callId;
     st.responder.callMuted = false;
+    if (st.responder.incomingCall && st.responder.incomingCall.id === callId) {
+      st.responder.incomingCall.status = 'accepted';
+    }
+    render();
     await apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
       method: 'PATCH',
-      body: JSON.stringify({ status: 'accepted', answerSdp })
+      body: JSON.stringify({ status: 'accepted', answerSdp, calleeIce })
     });
     await syncFromServer(true);
     toast(answerSdp ? 'Live microphone voice connected' : 'Accepted call (audio greeting mode)');
@@ -390,11 +408,11 @@
       dualPhonesStage.innerHTML = `
         <div class="dual-pane">
           <div class="dual-pane-label">Phone 1</div>
-          <iframe class="dual-iframe" src="${base}?embed=1&slot=1&screen=phone-home" title="Phone 1"></iframe>
+          <iframe class="dual-iframe" allow="microphone; autoplay" src="${base}?embed=1&slot=1&screen=phone-home" title="Phone 1"></iframe>
         </div>
         <div class="dual-pane">
           <div class="dual-pane-label">Phone 2</div>
-          <iframe class="dual-iframe" src="${base}?embed=1&slot=2&screen=phone-home" title="Phone 2"></iframe>
+          <iframe class="dual-iframe" allow="microphone; autoplay" src="${base}?embed=1&slot=2&screen=phone-home" title="Phone 2"></iframe>
         </div>
       `;
       deviceFrame.hidden = true;
