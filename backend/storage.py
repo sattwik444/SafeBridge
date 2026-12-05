@@ -216,8 +216,25 @@ def init_db(force_reseed=False):
             )
             """
         )
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS calls (
+                id TEXT PRIMARY KEY,
+                case_id TEXT NOT NULL,
+                caller_label TEXT NOT NULL DEFAULT 'Child (3–7 years)',
+                status TEXT NOT NULL DEFAULT 'ringing',
+                offer_sdp TEXT NOT NULL DEFAULT '',
+                answer_sdp TEXT NOT NULL DEFAULT '',
+                caller_ice_json TEXT NOT NULL DEFAULT '[]',
+                callee_ice_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
 
         if force_reseed:
+            db.execute("DELETE FROM calls")
             db.execute("DELETE FROM messages")
             db.execute("DELETE FROM cases")
             db.execute("DELETE FROM people")
@@ -506,6 +523,98 @@ def add_message(case_id, sender, text):
             (case_id, sender, text, now_lbl),
         )
     return {"sender": sender, "text": text, "time": now_lbl}
+
+
+def _format_call_row(r):
+    if not r:
+        return None
+    return {
+        "id": r["id"],
+        "caseId": r["case_id"],
+        "callerLabel": r["caller_label"],
+        "status": r["status"],
+        "offerSdp": r["offer_sdp"],
+        "answerSdp": r["answer_sdp"],
+        "callerIce": json.loads(r["caller_ice_json"] or "[]"),
+        "calleeIce": json.loads(r["callee_ice_json"] or "[]"),
+        "createdAt": r["created_at"],
+        "updatedAt": r["updated_at"],
+    }
+
+
+def create_call(payload):
+    init_db()
+    call_id = (payload.get("id") or f"CALL-{_gen_case_id()[3:]}").strip()
+    case_id = (payload.get("caseId") or _gen_case_id()).strip()
+    caller_label = (payload.get("callerLabel") or "Child (3–7 years)").strip()
+    offer_sdp = payload.get("offerSdp") or ""
+    caller_ice = payload.get("callerIce") or []
+    now_iso = datetime.utcnow().isoformat()
+    with _DBConn() as db:
+        db.execute("UPDATE calls SET status = 'ended', updated_at = ? WHERE status = 'ringing'", (now_iso,))
+        db.execute(
+            """
+            INSERT INTO calls (
+                id, case_id, caller_label, status, offer_sdp, answer_sdp,
+                caller_ice_json, callee_ice_json, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                call_id,
+                case_id,
+                caller_label,
+                "ringing",
+                offer_sdp,
+                "",
+                json.dumps(caller_ice),
+                "[]",
+                now_iso,
+                now_iso,
+            ),
+        )
+        row = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
+    return {"call": _format_call_row(row)}
+
+
+def get_call(call_id=None):
+    init_db()
+    with _DBConn() as db:
+        if call_id:
+            row = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
+            return {"call": _format_call_row(row)}
+        row = db.fetchone(
+            "SELECT * FROM calls WHERE status IN ('ringing', 'accepted') ORDER BY created_at DESC LIMIT 1"
+        )
+    return {"call": _format_call_row(row)}
+
+
+def update_call(call_id, patch):
+    init_db()
+    now_iso = datetime.utcnow().isoformat()
+    with _DBConn() as db:
+        row = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
+        if not row:
+            return None
+        status = patch.get("status", row["status"])
+        offer_sdp = patch.get("offerSdp", row["offer_sdp"])
+        answer_sdp = patch.get("answerSdp", row["answer_sdp"])
+        caller_ice = json.loads(row["caller_ice_json"] or "[]")
+        callee_ice = json.loads(row["callee_ice_json"] or "[]")
+        if patch.get("callerIce"):
+            caller_ice.extend(patch["callerIce"])
+        if patch.get("calleeIce"):
+            callee_ice.extend(patch["calleeIce"])
+        db.execute(
+            """
+            UPDATE calls
+            SET status = ?, offer_sdp = ?, answer_sdp = ?,
+                caller_ice_json = ?, callee_ice_json = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (status, offer_sdp, answer_sdp, json.dumps(caller_ice), json.dumps(callee_ice), now_iso, call_id),
+        )
+        updated = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
+    return {"call": _format_call_row(updated)}
 
 
 def get_storage_mode():
