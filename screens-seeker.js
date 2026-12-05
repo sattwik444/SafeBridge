@@ -139,9 +139,6 @@
             <button type="button" class="btn btn-secondary" style="min-height:50px;" data-action="initiate-emergency" data-silent="true">
               ${esc(t('cannotSpeak'))}
             </button>
-            <button type="button" class="btn btn-ghost" data-action="go-back">
-              ${esc(t('goBack'))}
-            </button>
           </div>
         </div>
       `;

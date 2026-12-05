@@ -16,34 +16,29 @@
 
   window.SafeBridgeScreensChildAndAccount = {
     renderChildFlow() {
-      const toneStyles = {
-        blue: 'background:#E6F2FB;color:#1D5E8F;',
-        coral: 'background:#FCEAEA;color:#B84242;',
-        amber: 'background:#FDF2E4;color:#B8631F;',
-        mint: 'background:#E5F6EE;color:#237453;'
-      };
-
       return `
-        <div class="screen-scroll child-scroll">
-          <div class="child-hero-banner">
-            <div style="display:inline-flex;width:40px;height:40px;border-radius:14px;background:#fff;align-items:center;justify-content:center;color:var(--child-blue);margin-bottom:4px;box-shadow:0 2px 8px rgba(35,107,158,0.12);">
-              ${I.shield}
-            </div>
-            <h1 class="screen-title" style="font-size:21px;color:#15364F;">${esc(t('childPrompt'))}</h1>
-            <p class="body-text" style="color:#2B506B;margin-top:2px;font-size:13.5px;">
-              You are not in trouble. Tap any picture that feels right.
-            </p>
-          </div>
-
-          <div class="child-grid" role="group" aria-label="Child safety choices">
-            ${DATA.childChoices.map(ch => `
-              <button type="button" class="child-choice-card" data-action="child-select-choice" data-choice="${esc(ch.label)}">
-                <div class="child-emoji-badge" style="${toneStyles[ch.tone]}">
-                  ${I[ch.icon] || I.heart}
-                </div>
-                <strong>${esc(ch.label)}</strong>
-              </button>
-            `).join('')}
+        <div class="child-helper-shell">
+          <div class="child-helper-stage">
+            <button
+              type="button"
+              class="child-helper-hitbox child-hb-audio"
+              data-action="child-read-aloud"
+              data-speech="Safe Helper. Do you need help? Tap I want to talk to someone, or tap I can't talk, but I need help."
+              aria-label="Read aloud"
+            ></button>
+            <button
+              type="button"
+              class="child-helper-hitbox child-hb-talk"
+              data-action="child-talk-now"
+              aria-label="I want to talk to someone"
+            ></button>
+            <button
+              type="button"
+              class="child-helper-hitbox child-hb-silent"
+              data-action="child-select-choice"
+              data-choice="I can't talk, but I need help"
+              aria-label="I can't talk, but I need help"
+            ></button>
           </div>
         </div>
       `;

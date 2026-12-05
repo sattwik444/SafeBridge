@@ -1543,60 +1543,98 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* =========================================================
-   Visual Age Identification (Guest Entry Gate)
+   Visual Age Identification (Guest Entry Gate - Uploaded UI)
    ========================================================= */
-.age-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.age-card {
-  background: #FFFFFF;
-  border: 1.5px solid #E3E6EC;
-  border-radius: 16px;
-  padding: 16px 10px 14px;
+.age-gate-shell {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  background: #BFCBDB;
+  padding: 12px 12px 10px;
+  overflow-y: auto;
+}
+
+.age-gate-topbar {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.14s, transform 0.12s;
+  justify-content: space-between;
+  padding: 0 4px 4px;
 }
 
-.age-card svg {
-  width: 72px;
-  height: 86px;
-}
-
-.age-card:hover {
-  border-color: var(--teal-primary);
-  transform: translateY(-1px);
-}
-
-.age-card-label {
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--ink-primary);
-}
-
-.age-help-now-btn {
+.age-gate-image-stage {
+  position: relative;
   width: 100%;
-  min-height: 60px;
-  margin-top: 4px;
+  aspect-ratio: 905 / 1024;
+  margin: auto 0;
+  background: #BFCBDB url('assets/age-gate-ui.jpg') center / 100% 100% no-repeat;
   border-radius: 14px;
-  border: 1.5px solid #F0C4C4;
-  background: #F6DCDC;
-  color: #4A1818;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.age-hitbox {
+  position: absolute;
+  border: 2px solid transparent;
+  background: transparent;
+  border-radius: 18px;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.age-hitbox:hover {
+  border-color: rgba(15, 92, 102, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.age-hitbox:active {
+  transform: scale(0.98);
+}
+
+.age-hb-3-7   { left: 1%;   top: 2.5%;  width: 47%; height: 36.5%; }
+.age-hb-8-12  { left: 52%;  top: 2.5%;  width: 47%; height: 36.5%; }
+.age-hb-13-17 { left: 1%;   top: 42.5%; width: 47%; height: 36.5%; }
+.age-hb-18plus{ left: 52%;  top: 42.5%; width: 47%; height: 36.5%; }
+.age-hb-help  { left: 1.5%; top: 83.2%; width: 97%; height: 14.5%; border-radius: 20px; }
+
+/* Child Safe Helper Screen (Uploaded Image 2) */
+.child-helper-shell {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.02em;
+  background: #E6EFF6;
+  overflow: hidden;
 }
+
+.child-helper-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 764 / 1024;
+  max-height: 100%;
+  background: #E6EFF6 url('assets/child-helper-ui.jpg') center / 100% 100% no-repeat;
+  overflow: hidden;
+}
+
+.child-helper-hitbox {
+  position: absolute;
+  border: 2px solid transparent;
+  background: transparent;
+  border-radius: 24px;
+  transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.child-helper-hitbox:hover {
+  border-color: rgba(35, 107, 158, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.child-helper-hitbox:active {
+  transform: scale(0.98);
+}
+
+.child-hb-audio  { left: 82%; top: 2.5%;  width: 15%; height: 10.5%; border-radius: 16px; }
+.child-hb-talk   { left: 8%;  top: 24.8%; width: 84%; height: 34.5%; }
+.child-hb-silent { left: 8%;  top: 61.5%; width: 84%; height: 35%; }
 
 /* =========================================================
    Working Disguise Utility Apps (Clock, Calendar, Music, Calc)

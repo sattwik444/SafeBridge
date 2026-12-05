@@ -359,35 +359,20 @@
     },
 
     renderAgeGate() {
-      const groups = [
-        { id: '3-7', label: '3–7 years' },
-        { id: '8-12', label: '8–12 years' },
-        { id: '13-17', label: '13–17 years' },
-        { id: '18+', label: '18+ years' }
-      ];
-
       return `
-        <div class="screen-scroll" style="background:#F7F8FA;padding-top:14px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="age-gate-shell">
+          <div class="age-gate-topbar">
             <span style="font-weight:700;font-size:16px;color:var(--ink-primary);">SafeBridge</span>
             <button type="button" class="icon-pill-btn" data-nav="login" style="font-size:12px;">Sign in</button>
           </div>
-
-          <h1 class="screen-title" style="text-align:center;font-size:21px;margin:4px 0 6px;">Which one is like you?</h1>
-
-          <div class="age-grid" role="group" aria-label="Visual age identification">
-            ${groups.map(g => `
-              <button type="button" class="age-card" data-action="select-age-group" data-age="${g.id}">
-                ${ageAvatarSvg(g.id)}
-                <span class="age-card-label">${esc(g.label)}</span>
-              </button>
-            `).join('')}
+          <h1 class="screen-title" style="text-align:center;font-size:21px;margin:2px 0 8px;">Which one is like you?</h1>
+          <div class="age-gate-image-stage">
+            <button type="button" class="age-hitbox age-hb-3-7" data-action="select-age-group" data-age="3-7" aria-label="3 to 7 years"></button>
+            <button type="button" class="age-hitbox age-hb-8-12" data-action="select-age-group" data-age="8-12" aria-label="8 to 12 years"></button>
+            <button type="button" class="age-hitbox age-hb-13-17" data-action="select-age-group" data-age="13-17" aria-label="13 to 17 years"></button>
+            <button type="button" class="age-hitbox age-hb-18plus" data-action="select-age-group" data-age="18+" aria-label="18 plus years"></button>
+            <button type="button" class="age-hitbox age-hb-help" data-action="age-help-now" aria-label="Help me now"></button>
           </div>
-
-          <button type="button" class="age-help-now-btn" data-action="age-help-now">
-            <span style="color:#9B2C2C;">${I.hand}</span>
-            <span>HELP ME NOW</span>
-          </button>
         </div>
       `;
     },

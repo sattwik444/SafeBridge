@@ -359,7 +359,15 @@
   }
 
   function renderHeader(st) {
-    if (Store.isShelllessScreen() || st.screen === 'home' || st.screen === 'play-store' || st.screen === 'age-gate' || st.screen === 'app-lock') {
+    if (
+      Store.isShelllessScreen() ||
+      st.screen === 'home' ||
+      st.screen === 'play-store' ||
+      st.screen === 'age-gate' ||
+      st.screen === 'child-flow' ||
+      st.screen === 'immediate-help' ||
+      st.screen === 'app-lock'
+    ) {
       return '';
     }
     const isChild = st.screen === 'child-flow' || st.screen === 'child-emergency';
@@ -802,6 +810,18 @@
           break;
         }
         if (st.screen === 'phone-home') break;
+        if (st.screen === 'home' && !st.user.loggedIn) {
+          st.ageGate.selectedAge = null;
+          st.history = [];
+          navigate('age-gate', false);
+          break;
+        }
+        if (st.screen === 'child-flow') {
+          st.ageGate.selectedAge = null;
+          st.history = [];
+          navigate('age-gate', false);
+          break;
+        }
         const appRoots = ['home', 'age-gate', 'responder-dashboard', 'play-store', 'app-lock', 'disguise-clock', 'disguise-calendar', 'disguise-music', 'disguise-calculator'];
         if (appRoots.includes(st.screen) || st.history.length === 0) {
           lockSessionIfConfigured();
@@ -1608,6 +1628,10 @@
         }
         break;
       }
+      case 'child-talk-now':
+        st.child.selectedChoice = 'I want to talk to someone';
+        navigate('responder-chat');
+        break;
       case 'child-select-choice':
         st.child.selectedChoice = actEl.getAttribute('data-choice');
         st.child.connected = false;
