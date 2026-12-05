@@ -17,28 +17,76 @@
   window.SafeBridgeScreensChildAndAccount = {
     renderChildFlow() {
       return `
-        <div class="child-helper-shell">
-          <div class="child-helper-stage">
-            <button
-              type="button"
-              class="child-helper-hitbox child-hb-audio"
-              data-action="child-read-aloud"
-              data-speech="Safe Helper. Do you need help? Tap I want to talk to someone, or tap I can't talk, but I need help."
-              aria-label="Read aloud"
-            ></button>
-            <button
-              type="button"
-              class="child-helper-hitbox child-hb-talk"
-              data-action="child-talk-now"
-              aria-label="I want to talk to someone"
-            ></button>
-            <button
-              type="button"
-              class="child-helper-hitbox child-hb-silent"
-              data-action="child-select-choice"
-              data-choice="I can't talk, but I need help"
-              aria-label="I can't talk, but I need help"
-            ></button>
+        <div class="screen-scroll child-scroll" style="justify-content:center;gap:14px;">
+          <div style="text-align:center;">
+            <span class="badge" style="background:#FFFFFF;color:#235789;border:1px solid #C8DDF0;font-size:13px;padding:5px 14px;">
+              Safe Helper
+            </span>
+            <h1 class="screen-title" style="font-size:24px;color:#163854;margin-top:8px;">Do you need help?</h1>
+            <p class="body-text" style="color:#385B78;margin-top:4px;font-size:14px;">
+              You are safe here and not in trouble. Pick one below.
+            </p>
+          </div>
+
+          <div class="child-two-cards" role="group" aria-label="Safe Helper choices">
+            <button type="button" class="child-big-card child-card-talk" data-action="child-talk-now">
+              <svg width="144" height="104" viewBox="0 0 132 96" aria-hidden="true">
+                <circle cx="46" cy="50" r="36" fill="#CDEED5"/>
+                <ellipse cx="46" cy="41" rx="18" ry="16" fill="#5A3620"/>
+                <path d="M26 86 C27 68, 35 61, 46 61 C57 61, 65 68, 66 86 Z" fill="#46995B"/>
+                <rect x="41.5" y="53" width="9" height="11" rx="4.5" fill="#EBB892"/>
+                <circle cx="31.5" cy="43" r="3.6" fill="#EBB892"/>
+                <circle cx="60.5" cy="43" r="3.6" fill="#EBB892"/>
+                <path d="M32 39 C32 25, 60 25, 60 39 C60 51, 53 58, 46 58 C39 58, 32 51, 32 39 Z" fill="#FAD3B4"/>
+                <path d="M31 38 C31 24, 39 20, 47 20 C56 20, 61 26, 61 38 C57 31, 51 29, 46 32 C41 29, 35 31, 31 38 Z" fill="#5A3620"/>
+                <circle cx="40.5" cy="41.5" r="2.2" fill="#231F20"/>
+                <circle cx="51.5" cy="41.5" r="2.2" fill="#231F20"/>
+                <circle cx="41.2" cy="40.6" r="0.8" fill="#FFFFFF"/>
+                <circle cx="52.2" cy="40.6" r="0.8" fill="#FFFFFF"/>
+                <ellipse cx="37" cy="46" rx="3" ry="1.7" fill="#F09A88" opacity="0.48"/>
+                <ellipse cx="55" cy="46" rx="3" ry="1.7" fill="#F09A88" opacity="0.48"/>
+                <path d="M41.5 48.5 Q46 52.5 50.5 48.5" fill="none" stroke="#8C4B3E" stroke-width="1.9" stroke-linecap="round"/>
+                <!-- Friendly Speech Bubble -->
+                <rect x="69" y="18" width="48" height="31" rx="15.5" fill="#FFFFFF" stroke="#89CD99" stroke-width="2.2"/>
+                <path d="M76 46 L67 55 L83 48 Z" fill="#FFFFFF" stroke="#89CD99" stroke-width="2.2" stroke-linejoin="round"/>
+                <rect x="72" y="42" width="16" height="7" fill="#FFFFFF"/>
+                <circle cx="83" cy="33.5" r="3" fill="#46995B"/>
+                <circle cx="93" cy="33.5" r="3" fill="#46995B"/>
+                <circle cx="103" cy="33.5" r="3" fill="#46995B"/>
+              </svg>
+              <strong style="font-size:18px;color:#18452A;">I want to talk to someone</strong>
+            </button>
+
+            <button type="button" class="child-big-card child-card-silent" data-action="child-select-choice" data-choice="I can't talk, but I need help">
+              <svg width="144" height="104" viewBox="0 0 132 96" aria-hidden="true">
+                <circle cx="48" cy="50" r="36" fill="#CEE5FA"/>
+                <ellipse cx="45" cy="40" rx="17.5" ry="15.5" fill="#52321E"/>
+                <path d="M24 86 C25 68, 33 61, 45 61 C56 61, 63 68, 64 86 Z" fill="#4681C4"/>
+                <rect x="40.5" y="53" width="9" height="10" rx="4.5" fill="#E8B690"/>
+                <circle cx="31" cy="42.5" r="3.5" fill="#E8B690"/>
+                <circle cx="59" cy="42.5" r="3.5" fill="#E8B690"/>
+                <path d="M31.5 39 C31.5 25, 58.5 25, 58.5 39 C58.5 51, 52 57, 45 57 C38 57, 31.5 51, 31.5 39 Z" fill="#FAD2B2"/>
+                <path d="M30.5 37.5 C30.5 24, 38.5 20, 46 20 C54.5 20, 59.5 25.5, 59.5 37.5 C55.5 30.5, 50 29, 45 31.5 C40 29, 34 31, 30.5 37.5 Z" fill="#52321E"/>
+                <circle cx="39.8" cy="41" r="2.1" fill="#231F20"/>
+                <circle cx="50.2" cy="41" r="2.1" fill="#231F20"/>
+                <circle cx="40.4" cy="40.1" r="0.75" fill="#FFFFFF"/>
+                <circle cx="50.8" cy="40.1" r="0.75" fill="#FFFFFF"/>
+                <ellipse cx="36.5" cy="45.2" rx="2.8" ry="1.6" fill="#F09A88" opacity="0.48"/>
+                <ellipse cx="53.5" cy="45.2" rx="2.8" ry="1.6" fill="#F09A88" opacity="0.48"/>
+                <path d="M41 48 Q45 51.5 49 48" fill="none" stroke="#8C4B3E" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Friendly Child Phone -->
+                <rect x="74" y="18" width="34" height="62" rx="9" fill="#3B6EA5"/>
+                <rect x="78" y="24" width="26" height="46" rx="5" fill="#EFF7FE"/>
+                <circle cx="91" cy="74.5" r="2.6" fill="#F6B951"/>
+                <rect x="83" y="34" width="16" height="5" rx="2.5" fill="#5D9FD8"/>
+                <rect x="83" y="43" width="11" height="5" rx="2.5" fill="#92C3EC"/>
+                <rect x="83" y="54" width="16" height="9" rx="4.5" fill="#4681C4"/>
+                <!-- Subtle Finger Tap -->
+                <path d="M58 64 Q69 57 80 51" fill="none" stroke="#FAD2B2" stroke-width="6.5" stroke-linecap="round"/>
+                <circle cx="80" cy="51" r="3.6" fill="#FAD2B2"/>
+              </svg>
+              <strong style="font-size:18px;color:#173B61;">I can't talk, but I need help</strong>
+            </button>
           </div>
         </div>
       `;

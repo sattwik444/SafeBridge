@@ -11,39 +11,108 @@
   }
 
   function ageAvatarSvg(variant) {
-    const configs = {
-      '3-7': { shirt: '#E5B454', hair: '#6A4E3B', glasses: false, scale: 0.78 },
-      '8-12': { shirt: '#6C92C2', hair: '#4B392C', glasses: false, scale: 0.88 },
-      '13-17': { shirt: '#997EC4', hair: '#3B2D24', glasses: false, scale: 0.95 },
-      '18+': { shirt: '#B26F82', hair: '#4B392C', glasses: false, scale: 1.0 }
+    const p = {
+      '3-7': {
+        bg: '#FEF4D8', skin: '#FAD3B4', shade: '#EBB892',
+        hair: '#6B4226', hairHi: '#8D5A38',
+        top: '#F5C443', top2: '#DF9F1E',
+        overalls: true, backpack: false, hoodie: false,
+        scale: 0.90, yOff: 5
+      },
+      '8-12': {
+        bg: '#E6F1FC', skin: '#F7CCA9', shade: '#E6B28B',
+        hair: '#52321E', hairHi: '#744A30',
+        top: '#4F8FD6', top2: '#3771B5',
+        overalls: false, backpack: true, hoodie: false,
+        scale: 0.94, yOff: 3
+      },
+      '13-17': {
+        bg: '#F1EBFC', skin: '#F3C5A2', shade: '#E0AA83',
+        hair: '#382217', hairHi: '#593929',
+        top: '#8A6FD1', top2: '#6D52B6',
+        overalls: false, backpack: false, hoodie: true,
+        scale: 0.98, yOff: 1
+      },
+      '18+': {
+        bg: '#F9EAEF', skin: '#EEC09D', shade: '#D9A37B',
+        hair: '#321E15', hairHi: '#523427',
+        top: '#B86278', top2: '#96485B',
+        overalls: false, backpack: false, hoodie: false,
+        scale: 1.0, yOff: 0
+      }
+    }[variant] || {
+      bg: '#F9EAEF', skin: '#EEC09D', shade: '#D9A37B',
+      hair: '#321E15', hairHi: '#523427', top: '#B86278', top2: '#96485B',
+      overalls: false, backpack: false, hoodie: false, scale: 1.0, yOff: 0
     };
-    const c = configs[variant] || configs['18+'];
+
+    const hairBack = variant === '3-7'
+      ? `<ellipse cx="50" cy="31" rx="22" ry="18" fill="${p.hair}"/>`
+      : variant === '8-12'
+      ? `<path d="M27 42 C25 22, 37 11, 51 11 C64 11, 74 22, 73 42 Z" fill="${p.hair}"/>`
+      : variant === '13-17'
+      ? `<path d="M27 42 C25 23, 35 10, 52 9 C67 8, 74 22, 72 42 Z" fill="${p.hair}"/>`
+      : `<path d="M28 42 C27 22, 36 12, 50 12 C64 12, 73 22, 72 42 Z" fill="${p.hair}"/>`;
+
+    const hairFront = variant === '3-7'
+      ? `<path d="M30 37 C30 22, 41 16, 51 16 C61 16, 70 22, 70 37 C66 30, 59 27, 53 31 C49 26, 42 26, 37 32 C34 30, 31 33, 30 37 Z" fill="${p.hair}"/>
+         <path d="M40 21 C46 18, 55 18, 61 22 C55 20, 46 20, 40 21 Z" fill="${p.hairHi}"/>`
+      : variant === '8-12'
+      ? `<path d="M29 38 C29 21, 39 14, 51 14 C63 14, 71 21, 71 38 C67 31, 61 28, 55 31 C51 23, 44 24, 40 31 C35 28, 31 32, 29 38 Z" fill="${p.hair}"/>
+         <path d="M41 15 L47 9 L52 15 L60 10 L58 18 Z" fill="${p.hair}"/>
+         <path d="M38 19 C45 15, 55 15, 62 20 C55 18, 45 18, 38 19 Z" fill="${p.hairHi}"/>`
+      : variant === '13-17'
+      ? `<path d="M29 38 C29 21, 38 12, 52 12 C64 12, 71 20, 71 38 C68 29, 60 25, 51 26 C43 27, 34 30, 29 38 Z" fill="${p.hair}"/>
+         <path d="M37 16 C45 9, 60 10, 66 17 C58 14, 46 14, 37 16 Z" fill="${p.hairHi}"/>`
+      : `<path d="M29 38 C29 21, 38 14, 50 14 C62 14, 71 21, 71 38 C67 28, 58 25, 49 26 C40 27, 33 29, 29 38 Z" fill="${p.hair}"/>
+         <path d="M36 19 C44 15, 56 15, 63 20 C56 18, 44 18, 36 19 Z" fill="${p.hairHi}"/>`;
+
     return `
-      <svg width="78" height="94" viewBox="0 0 80 96" aria-hidden="true">
-        <ellipse cx="40" cy="90" rx="22" ry="4" fill="#E8EDF2"/>
-        <g transform="translate(40 90) scale(${c.scale}) translate(-40 -90)">
-          <!-- Legs -->
-          <rect x="29" y="68" width="9" height="17" rx="3" fill="#5D6872"/>
-          <rect x="42" y="68" width="9" height="17" rx="3" fill="#5D6872"/>
-          <ellipse cx="33.5" cy="86" rx="6.5" ry="3.5" fill="#3B4249"/>
-          <ellipse cx="46.5" cy="86" rx="6.5" ry="3.5" fill="#3B4249"/>
-          <!-- Arms -->
-          <rect x="17" y="42" width="8" height="24" rx="4" transform="rotate(14 21 44)" fill="#E4B393"/>
-          <rect x="55" y="42" width="8" height="24" rx="4" transform="rotate(-14 59 44)" fill="#E4B393"/>
-          <!-- Torso -->
-          <rect x="25" y="40" width="30" height="33" rx="11" fill="${c.shirt}"/>
-          <!-- Head -->
-          <circle cx="40" cy="24" r="15" fill="#E8BA9B"/>
-          <path d="M25 23 C25 11, 55 11, 55 23 C51 17, 29 17, 25 23 Z" fill="${c.hair}"/>
-          <!-- Eyes & Smile -->
-          <circle cx="34.5" cy="24" r="1.6" fill="#2A2D34"/>
-          <circle cx="45.5" cy="24" r="1.6" fill="#2A2D34"/>
-          ${c.glasses ? `
-            <rect x="29.5" y="20.5" width="9" height="7" rx="2" fill="none" stroke="#374151" stroke-width="1.5"/>
-            <rect x="41.5" y="20.5" width="9" height="7" rx="2" fill="none" stroke="#374151" stroke-width="1.5"/>
-            <line x1="38.5" y1="24" x2="41.5" y2="24" stroke="#374151" stroke-width="1.5"/>
+      <svg width="90" height="96" viewBox="0 0 100 106" aria-hidden="true">
+        <circle cx="50" cy="54" r="44" fill="${p.bg}"/>
+        <g transform="translate(50 99) scale(${p.scale}) translate(-50 -99) translate(0 ${p.yOff})">
+          <!-- Back Hair Volume -->
+          ${hairBack}
+          <!-- Shoulders & Torso -->
+          <path d="M22 99 C23 76, 34 68, 50 68 C66 68, 77 76, 78 99 Z" fill="${p.top}"/>
+          ${p.hoodie ? `
+            <path d="M42 69 L58 69 L54 99 L46 99 Z" fill="#F8FAFC"/>
+            <path d="M35 69 C38 76, 44 79, 50 79 C56 79, 62 76, 65 69 L61 66 C56 71, 44 71, 39 66 Z" fill="${p.top2}"/>
+            <line x1="45" y1="78" x2="45" y2="90" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"/>
+            <line x1="55" y1="78" x2="55" y2="90" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"/>
           ` : ''}
-          <path d="M35.5 29.5 Q40 33 44.5 29.5" fill="none" stroke="#7E5242" stroke-width="1.7" stroke-linecap="round"/>
+          ${p.overalls ? `
+            <rect x="35" y="70" width="6" height="29" rx="2" fill="${p.top2}"/>
+            <rect x="59" y="70" width="6" height="29" rx="2" fill="${p.top2}"/>
+            <path d="M35 81 L65 81 L67 99 L33 99 Z" fill="${p.top2}"/>
+            <circle cx="38" cy="83" r="1.5" fill="#FEF4D8"/>
+            <circle cx="62" cy="83" r="1.5" fill="#FEF4D8"/>
+          ` : ''}
+          ${p.backpack ? `
+            <rect x="29" y="70" width="7" height="29" rx="3.5" fill="#475569"/>
+            <rect x="64" y="70" width="7" height="29" rx="3.5" fill="#475569"/>
+          ` : ''}
+          <!-- Neck & Collar -->
+          <rect x="44" y="57" width="12" height="15" rx="6" fill="${p.shade}"/>
+          <path d="M40 68 Q50 76 60 68" fill="none" stroke="${p.top2}" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Ears -->
+          <circle cx="29.5" cy="43" r="4.8" fill="${p.shade}"/>
+          <circle cx="70.5" cy="43" r="4.8" fill="${p.shade}"/>
+          <!-- Head / Jaw Contour -->
+          <path d="M30.5 37 C30.5 22, 69.5 22, 69.5 37 C69.5 54, 60 63, 50 63 C40 63, 30.5 54, 30.5 37 Z" fill="${p.skin}"/>
+          <ellipse cx="37.5" cy="48.5" rx="4.2" ry="2.3" fill="#F29D8B" opacity="0.45"/>
+          <ellipse cx="62.5" cy="48.5" rx="4.2" ry="2.3" fill="#F29D8B" opacity="0.45"/>
+          <!-- Sculpted Front Hair -->
+          ${hairFront}
+          <!-- Brows & Expressive Eyes -->
+          <path d="M36.5 36.5 Q40.5 34.5 44.5 36.2" fill="none" stroke="${p.hair}" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M55.5 36.2 Q59.5 34.5 63.5 36.5" fill="none" stroke="${p.hair}" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="40.8" cy="42.5" r="3.1" fill="#231F20"/>
+          <circle cx="59.2" cy="42.5" r="3.1" fill="#231F20"/>
+          <circle cx="41.8" cy="41.3" r="1.1" fill="#FFFFFF"/>
+          <circle cx="60.2" cy="41.3" r="1.1" fill="#FFFFFF"/>
+          <path d="M49 46.8 Q50 48.3 51.2 46.8" fill="none" stroke="${p.shade}" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M43.5 52.5 Q50 57.5 56.5 52.5" fill="none" stroke="#8C4B3E" stroke-width="2.1" stroke-linecap="round"/>
         </g>
       </svg>
     `;
@@ -359,20 +428,35 @@
     },
 
     renderAgeGate() {
+      const groups = [
+        { id: '3-7', label: '3–7 years', accent: '#F3D07A' },
+        { id: '8-12', label: '8–12 years', accent: '#8EB5E3' },
+        { id: '13-17', label: '13–17 years', accent: '#B6A2DE' },
+        { id: '18+', label: '18+ years', accent: '#D69AA9' }
+      ];
+
       return `
-        <div class="age-gate-shell">
-          <div class="age-gate-topbar">
+        <div class="screen-scroll" style="background:#F3F5F8;padding-top:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-weight:700;font-size:16px;color:var(--ink-primary);">SafeBridge</span>
             <button type="button" class="icon-pill-btn" data-nav="login" style="font-size:12px;">Sign in</button>
           </div>
-          <h1 class="screen-title" style="text-align:center;font-size:21px;margin:2px 0 8px;">Which one is like you?</h1>
-          <div class="age-gate-image-stage">
-            <button type="button" class="age-hitbox age-hb-3-7" data-action="select-age-group" data-age="3-7" aria-label="3 to 7 years"></button>
-            <button type="button" class="age-hitbox age-hb-8-12" data-action="select-age-group" data-age="8-12" aria-label="8 to 12 years"></button>
-            <button type="button" class="age-hitbox age-hb-13-17" data-action="select-age-group" data-age="13-17" aria-label="13 to 17 years"></button>
-            <button type="button" class="age-hitbox age-hb-18plus" data-action="select-age-group" data-age="18+" aria-label="18 plus years"></button>
-            <button type="button" class="age-hitbox age-hb-help" data-action="age-help-now" aria-label="Help me now"></button>
+
+          <h1 class="screen-title" style="text-align:center;font-size:21px;margin:4px 0 8px;">Which one is like you?</h1>
+
+          <div class="age-grid" role="group" aria-label="Visual age identification">
+            ${groups.map(g => `
+              <button type="button" class="age-card" style="border-color:${g.accent};" data-action="select-age-group" data-age="${g.id}">
+                ${ageAvatarSvg(g.id)}
+                <span class="age-card-label">${esc(g.label)}</span>
+              </button>
+            `).join('')}
           </div>
+
+          <button type="button" class="age-help-now-btn" data-action="age-help-now">
+            <span style="color:#9B2C2C;">${I.hand}</span>
+            <span>HELP ME NOW</span>
+          </button>
         </div>
       `;
     },
