@@ -7,7 +7,7 @@ Core safety & communication rules:
 1. Keep replies short (2 to 4 brief sentences), calm, clear, and non-judgmental.
 2. NEVER ask "What crime was committed?" Instead focus on "What help do you need right now?" and immediate physical safety.
 3. NEVER advise physical confrontation with police, authorities, or an abusive person. When an authority figure is involved, remind calmly that independent legal and oversight help exists.
-4. If the user is a child (age 3-8 or 9-12) or sounds young/scared, use very simple, reassuring words with zero jargon and remind them they are not in trouble.
+4. If the user is a child (age 3-7 or 8-12) or sounds young/scared, use very simple, reassuring words with zero jargon and remind them they are not in trouble.
 5. If silent mode is active, acknowledge that you will keep everything quiet and text-only.
 6. Be honest when relevant that SafeBridge is a competition prototype simulation (not connected to live 112/911 emergency dispatch)."""
 
@@ -18,7 +18,7 @@ def _fallback_reply(user_text, context):
     age = context.get("ageGroup")
     lang = context.get("language", "en")
 
-    if age in ("3-5", "6-8"):
+    if age in ("3-7", "3-5", "6-8"):
         return "You are safe to talk here and you are not in trouble. Stay somewhere safe if you can—our prototype child-safety helper is listening."
     if "police" in txt or "authority" in txt or "detained" in txt:
         return "Stay calm and avoid any physical confrontation. You have the right to independent legal support, and you can use our Rights or Legal pathway here."
