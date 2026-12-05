@@ -68,7 +68,7 @@
     const st = Store.state;
     const personId = st.user.loggedIn ? 'USR-2041' : 'USR-GUEST';
     const personName = st.user.loggedIn ? (st.user.name || 'Maya Sharma') : 'Anonymous Caller';
-    const personType = (st.ageGate.selectedAge === '3-5' || st.ageGate.selectedAge === '6-8' || st.screen.startsWith('child')) ? 'Child' : 'Adult';
+    const personType = (st.ageGate.selectedAge === '3-7' || st.ageGate.selectedAge === '8-12' || st.screen.startsWith('child')) ? 'Child' : 'Adult';
     const commPref = st.communication.cannotReceive
       ? 'I cannot safely receive messages'
       : `Channels: ${st.communication.methods.join(', ') || 'app'} · ${st.communication.safeTime}`;
@@ -310,7 +310,7 @@
       render();
       return;
     }
-    if (st.screen === 'child-flow' && (st.ageGate.selectedAge === '3-5' || st.ageGate.selectedAge === '6-8')) {
+    if (st.screen === 'child-flow' && st.ageGate.selectedAge === '3-7') {
       st.ageGate.selectedAge = null;
       st.history = st.history.filter(s => s !== 'child-flow' && s !== 'child-emergency' && s !== 'age-gate');
       navigate('age-gate', false);
@@ -438,7 +438,7 @@
 
     if (
       (st.screen === 'child-flow' || st.screen === 'child-emergency') &&
-      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-5' || st.ageGate.selectedAge === '6-8')
+      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-7')
     ) {
       return '';
     }
@@ -899,16 +899,9 @@
       case 'select-age-group': {
         const age = actEl.getAttribute('data-age');
         st.ageGate.selectedAge = age;
-        st.ageGate.simplifiedMode = age === 'skip';
-        if (age === '3-5' || age === '6-8') {
+        st.ageGate.simplifiedMode = false;
+        if (age === '3-7') {
           navigate('child-flow');
-        } else if (age === '60+') {
-          st.largeText = true;
-          navigate('home');
-          toast('Senior clarity mode enabled (larger text)');
-        } else if (age === 'skip') {
-          navigate('home');
-          toast('Simplified SafeBridge view');
         } else {
           navigate('home');
         }
@@ -919,7 +912,7 @@
         break;
       case 'show-full-home':
         st.ageGate.simplifiedMode = false;
-        st.ageGate.selectedAge = '18-59';
+        st.ageGate.selectedAge = '18+';
         render();
         break;
       case 'set-disguise-mode': {

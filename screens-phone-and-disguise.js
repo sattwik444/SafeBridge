@@ -12,14 +12,12 @@
 
   function ageAvatarSvg(variant) {
     const configs = {
-      '3-5': { shirt: '#E5B454', hair: '#6A4E3B', glasses: false, scale: 0.78 },
-      '6-8': { shirt: '#6CA28D', hair: '#533E30', glasses: false, scale: 0.85 },
-      '9-12': { shirt: '#6C92C2', hair: '#4B392C', glasses: false, scale: 0.91 },
-      '13-17': { shirt: '#997EC4', hair: '#3B2D24', glasses: false, scale: 0.96 },
-      '18-59': { shirt: '#B26F82', hair: '#4B392C', glasses: false, scale: 1.0 },
-      '60+': { shirt: '#7A9A9B', hair: '#A8AFB5', glasses: true, scale: 0.98 }
+      '3-7': { shirt: '#E5B454', hair: '#6A4E3B', glasses: false, scale: 0.78 },
+      '8-12': { shirt: '#6C92C2', hair: '#4B392C', glasses: false, scale: 0.88 },
+      '13-17': { shirt: '#997EC4', hair: '#3B2D24', glasses: false, scale: 0.95 },
+      '18+': { shirt: '#B26F82', hair: '#4B392C', glasses: false, scale: 1.0 }
     };
-    const c = configs[variant] || configs['18-59'];
+    const c = configs[variant] || configs['18+'];
     return `
       <svg width="78" height="94" viewBox="0 0 80 96" aria-hidden="true">
         <ellipse cx="40" cy="90" rx="22" ry="4" fill="#E8EDF2"/>
@@ -362,22 +360,20 @@
 
     renderAgeGate() {
       const groups = [
-        { id: '3-5', label: '3–5 years' },
-        { id: '6-8', label: '6–8 years' },
-        { id: '9-12', label: '9–12 years' },
+        { id: '3-7', label: '3–7 years' },
+        { id: '8-12', label: '8–12 years' },
         { id: '13-17', label: '13–17 years' },
-        { id: '18-59', label: '18–59 years' },
-        { id: '60+', label: '60+ years' }
+        { id: '18+', label: '18+ years' }
       ];
 
       return `
-        <div class="screen-scroll" style="background:#F7F8FA;padding-top:12px;">
+        <div class="screen-scroll" style="background:#F7F8FA;padding-top:14px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-weight:700;font-size:16px;color:var(--ink-primary);">SafeBridge</span>
             <button type="button" class="icon-pill-btn" data-nav="login" style="font-size:12px;">Sign in</button>
           </div>
 
-          <h1 class="screen-title" style="text-align:center;font-size:21px;margin:2px 0;">Which one is like you?</h1>
+          <h1 class="screen-title" style="text-align:center;font-size:21px;margin:4px 0 6px;">Which one is like you?</h1>
 
           <div class="age-grid" role="group" aria-label="Visual age identification">
             ${groups.map(g => `
@@ -387,10 +383,6 @@
               </button>
             `).join('')}
           </div>
-
-          <button type="button" class="age-skip-btn" data-action="select-age-group" data-age="skip">
-            Not sure / Skip
-          </button>
 
           <button type="button" class="age-help-now-btn" data-action="age-help-now">
             <span style="color:#9B2C2C;">${I.hand}</span>

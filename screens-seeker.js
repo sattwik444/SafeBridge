@@ -17,13 +17,12 @@
   window.SafeBridgeScreensSeeker = {
     renderHome(state) {
       const age = state.ageGate.selectedAge;
-      const isYouth = age === '9-12' || age === '13-17';
-      const isSimplified = age === 'skip' || state.ageGate.simplifiedMode;
+      const isYouth = age === '8-12' || age === '13-17';
 
-      const ageBadge = age && age !== '18-59' ? `
+      const ageBadge = age && age !== '18+' ? `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
           <span class="badge badge-teal">
-            ${isYouth ? 'Youth-Adapted View' : isSimplified ? 'Simplified View' : age === '60+' ? 'Senior-Friendly Clarity' : 'Guided View'}
+            ${isYouth ? 'Youth-Adapted View' : 'Guided View'}
           </span>
           <button type="button" class="btn btn-ghost btn-sm" style="min-height:30px;font-size:12px;" data-nav="age-gate">Change</button>
         </div>
