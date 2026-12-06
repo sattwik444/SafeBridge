@@ -595,6 +595,21 @@
                   <p class="muted-text">No SMS alerts sent yet.</p>
                 `}
               </div>
+
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                  <h2 class="section-title" style="margin:0;">Authorized Managers &amp; Govt IDs</h2>
+                  <button type="button" class="btn btn-primary btn-sm" style="min-height:32px;font-size:12px;" data-action="pre-reg-govt-open">Generate Govt ID</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:5px;max-height:130px;overflow-y:auto;">
+                  ${((state.authDirectory && state.authDirectory.govtIds) || []).map(g => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;padding:6px 8px;background:#F8FAFC;border:1px solid var(--border-soft);border-radius:8px;">
+                      <span><strong>${esc(g.govtId)}</strong> · ${esc(g.name)} (${esc(g.aadhaarMasked)})</span>
+                      <span class="badge ${g.claimed ? 'badge-sage' : 'badge-amber'}">${g.claimed ? 'Registered' : 'Pending Registration'}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
             </div>
           </div>
         </div>

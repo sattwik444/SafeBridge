@@ -49,12 +49,35 @@
       },
 
       loginDraftRole: savedRole,
+      loginDraft: {
+        identifier: '',
+        passcode: '',
+        govtId: ''
+      },
+
+      authDirectory: {
+        accounts: [
+          { id: 'ACC-MGR1', role: 'manager', name: 'A. Nair', email: 'coordinator.nair@partner.org', dob: '1989-04-12', aadhaarMasked: 'XXXX-XXXX-7833', govtId: 'GOV-SB-1001' },
+          { id: 'ACC-USR1', role: 'user', name: 'Aarav', email: 'aarav.child@example.org', dob: '2018-05-10', aadhaarMasked: 'XXXX-XXXX-4402', govtId: '' },
+          { id: 'ACC-USR2', role: 'user', name: 'Swastika', email: 'swastika.teen@example.org', dob: '2012-03-18', aadhaarMasked: 'XXXX-XXXX-1904', govtId: '' },
+          { id: 'ACC-USR3', role: 'user', name: 'Maya Sharma', email: 'maya.sharma@example.org', dob: '2000-08-22', aadhaarMasked: 'XXXX-XXXX-8815', govtId: '' }
+        ],
+        govtIds: [
+          { govtId: 'GOV-SB-1001', name: 'A. Nair', email: 'coordinator.nair@partner.org', dob: '1989-04-12', aadhaarMasked: 'XXXX-XXXX-7833', claimed: true },
+          { govtId: 'GOV-SB-2048', name: 'A. Verma', email: 'verma.thakurpukur@partner.org', dob: '1992-07-19', aadhaarMasked: 'XXXX-XXXX-5512', claimed: false }
+        ],
+        counts: { total: 4, users: 3, managers: 1, authorizedGovtIds: 2 }
+      },
 
       user: {
+        id: (saved && saved.user && saved.user.id) || '',
         loggedIn: savedLoggedIn,
         role: savedRole, // 'user' | 'manager'
-        name: (saved && saved.user && saved.user.name) || (savedRole === 'manager' ? 'A. Nair (Manager)' : 'Maya Sharma'),
-        email: (saved && saved.user && saved.user.email) || 'maya.sharma@example.org'
+        name: (saved && saved.user && saved.user.name) || (savedRole === 'manager' ? 'A. Nair' : 'Maya Sharma'),
+        email: (saved && saved.user && saved.user.email) || 'maya.sharma@example.org',
+        dob: (saved && saved.user && saved.user.dob) || (savedRole === 'manager' ? '1989-04-12' : '2000-08-22'),
+        aadhaarMasked: (saved && saved.user && saved.user.aadhaarMasked) || (savedRole === 'manager' ? 'XXXX-XXXX-7833' : 'XXXX-XXXX-8815'),
+        govtId: (saved && saved.user && saved.user.govtId) || (savedRole === 'manager' ? 'GOV-SB-1001' : '')
       },
 
       security: {
@@ -263,10 +286,14 @@
       const s = this.state;
       savePrefs({
         user: {
+          id: s.user.id,
           loggedIn: s.user.loggedIn,
           role: s.user.role,
           name: s.user.name,
-          email: s.user.email
+          email: s.user.email,
+          dob: s.user.dob,
+          aadhaarMasked: s.user.aadhaarMasked,
+          govtId: s.user.govtId
         },
         disguise: {
           mode: s.disguise.mode,
@@ -278,6 +305,28 @@
         },
         calendarEvents: s.utilities.calendar.events
       });
+    },
+    computeAgeFromDob(dobStr) {
+      if (!dobStr) return null;
+      const parts = String(dobStr).trim().slice(0, 10).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const [by, bm, bd] = parts;
+      const now = new Date();
+      let age = now.getFullYear() - by;
+      const mDiff = (now.getMonth() + 1) - bm;
+      if (mDiff < 0 || (mDiff === 0 && now.getDate() < bd)) age -= 1;
+      return Math.max(0, age);
+    },
+    ageBandForAge(age) {
+      if (age == null) return '18+';
+      if (age <= 10) return '3-10';
+      if (age <= 17) return '11-17';
+      return '18+';
+    },
+    maskAadhaar(raw) {
+      const d = String(raw || '').replace(/\D/g, '');
+      if (d.length >= 4) return `XXXX-XXXX-${d.slice(-4)}`;
+      return 'XXXX-XXXX-XXXX';
     },
     persistDisguise() {
       this.persistAll();

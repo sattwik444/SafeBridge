@@ -26,8 +26,16 @@
 
   function renderTeenHome(state) {
     const cb = state && state.victimIncomingCallback;
+    const loggedAge = state.user && state.user.loggedIn ? window.SafeBridgeState.computeAgeFromDob(state.user.dob) : null;
     return `
       <div class="screen-scroll teen-scroll" style="justify-content:center;gap:12px;">
+        ${state.user && state.user.loggedIn && state.user.role === 'user' ? `
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="badge badge-teal" style="cursor:pointer;background:#FFFFFF;border:1px solid #B7DCE0;" data-nav="profile">
+              ${esc(state.user.name)}${loggedAge != null ? ` · Age ${loggedAge}` : ''} · Profile
+            </button>
+          </div>
+        ` : ''}
         ${cb && cb.status === 'ringing' ? `
           <div class="incoming-call-card" style="text-align:left;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -138,14 +146,26 @@
 
     renderLogin(state) {
       const role = state.loginDraftRole || 'user';
-      const demoEmail = role === 'manager' ? 'coordinator.nair@partner.org' : 'maya.sharma@example.org';
+      const dir = state.authDirectory || { accounts: [], govtIds: [], counts: { total: 4, users: 3, managers: 1, authorizedGovtIds: 2 } };
+      const counts = dir.counts || {};
+      const demoUsers = (dir.accounts || []).filter(a => a.role === 'user');
+      const demoMgrs = (dir.accounts || []).filter(a => a.role === 'manager');
+      const draft = state.loginDraft || {};
+      const defaultIdentifier = draft.identifier || (role === 'manager' ? 'coordinator.nair@partner.org' : 'maya.sharma@example.org');
+      const defaultGovtId = draft.govtId || (role === 'manager' ? 'GOV-SB-1001' : '');
+
       return `
         <div class="screen-scroll">
           <div>
-            <span class="badge badge-teal">Role-Based Account</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-teal">Role-Based Account</span>
+              <span class="badge badge-neutral" id="account-counter-badge">
+                Users: ${counts.users ?? demoUsers.length} · Managers: ${counts.managers ?? demoMgrs.length}
+              </span>
+            </div>
             <h1 class="screen-title" style="margin-top:8px;">Sign in or continue without an account</h1>
             <p class="body-text" style="margin-top:6px;">
-              You never need an account to ask for immediate help, child protection, or rights guidance.
+              Accounts automatically match your SafeBridge interface by Date of Birth (3–10 Child, 11–17 Teen, 18+ Adult) and verified Government IDs for Managers.
             </p>
           </div>
 
@@ -154,29 +174,75 @@
             <div class="role-grid">
               <button type="button" class="role-card ${role === 'user' ? 'selected' : ''}" data-action="select-login-role" data-role="user">
                 <strong style="font-size:15px;">User</strong>
-                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Personal safety, cases, contacts, disguise &amp; app lock.</span>
+                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Aadhaar + DOB auto-routes Child (3–10), Teen (11–17), or Adult (18+).</span>
               </button>
               <button type="button" class="role-card manager-role ${role === 'manager' ? 'selected' : ''}" data-action="select-login-role" data-role="manager">
                 <strong style="font-size:15px;">Manager</strong>
-                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Organization Response Center, triage &amp; escalations.</span>
+                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Requires system-issued Government ID, Aadhaar &amp; DOB.</span>
               </button>
             </div>
           </div>
 
-          <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          ${role === 'user' ? `
+            <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong style="font-size:12.5px;color:var(--teal-primary);">Quick Demo Accounts (${demoUsers.length} users)</strong>
+                <span class="muted-text" style="font-size:11px;">Tap to fill login</span>
+              </div>
+              <div class="chip-row">
+                ${demoUsers.map(u => {
+                  const age = window.SafeBridgeState.computeAgeFromDob(u.dob);
+                  const band = window.SafeBridgeState.ageBandForAge(age);
+                  const tierLbl = band === '3-10' ? 'Child' : band === '11-17' ? 'Teen' : 'Adult';
+                  return `
+                    <button type="button" class="choice-chip ${defaultIdentifier.toLowerCase() === u.email.toLowerCase() ? 'selected' : ''}" data-action="pick-demo-login" data-email="${esc(u.email)}" data-role="user">
+                      ${esc(u.name)} · ${age != null ? age + 'y' : ''} (${tierLbl})
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <strong style="font-size:12.5px;color:#92400E;">Authorized Manager Roster (${demoMgrs.length})</strong>
+                <span class="muted-text" style="font-size:11px;">Govt IDs: ${counts.authorizedGovtIds ?? (dir.govtIds || []).length}</span>
+              </div>
+              <div class="chip-row">
+                ${demoMgrs.map(m => `
+                  <button type="button" class="choice-chip ${defaultIdentifier.toLowerCase() === m.email.toLowerCase() ? 'selected' : ''}" data-action="pick-demo-login" data-email="${esc(m.email)}" data-govtid="${esc(m.govtId)}" data-role="manager">
+                    ${esc(m.name)} · ${esc(m.govtId)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `}
+
+          <div class="card" style="display:flex;flex-direction:column;gap:11px;">
             <h2 class="section-title">${role === 'manager' ? 'Manager Login' : 'User Login'}</h2>
             <div class="field-group">
-              <label class="field-label" for="login-email">Email or safe username</label>
-              <input id="login-email" class="input" type="text" value="${esc(demoEmail)}" />
+              <label class="field-label" for="login-email">Email or username (e.g. Swastika, Aarav)</label>
+              <input id="login-email" class="input" type="text" value="${esc(defaultIdentifier)}" />
             </div>
             <div class="field-group">
               <label class="field-label" for="login-pass">Passcode</label>
               <input id="login-pass" class="input" type="password" value="••••••••" />
             </div>
+            ${role === 'manager' ? `
+              <div class="field-group">
+                <label class="field-label" for="login-govtid">Government ID (System Issued Unique ID)</label>
+                <input id="login-govtid" class="input" type="text" value="${esc(defaultGovtId)}" placeholder="e.g. GOV-SB-1001" style="text-transform:uppercase;" />
+              </div>
+            ` : ''}
             <button type="button" class="btn btn-primary" data-action="login-submit">
-              ${role === 'manager' ? 'Login as Manager (Response Center)' : 'Login as User (Maya Sharma)'}
+              ${role === 'manager' ? 'Login as Manager (Response Center)' : 'Sign In'}
             </button>
-            <button type="button" class="btn btn-secondary" data-action="create-account-open">Create account (${role === 'manager' ? 'Manager' : 'User'})</button>
+            ${role === 'manager' ? `
+              <button type="button" class="btn btn-soft-teal" data-action="pre-reg-govt-open">1. Pre-Register Officer &amp; Generate Govt ID</button>
+              <button type="button" class="btn btn-secondary" data-action="create-account-open">2. Create Manager Account (with Govt ID)</button>
+            ` : `
+              <button type="button" class="btn btn-secondary" data-action="create-account-open">Create User Account (Aadhaar + DOB)</button>
+            `}
           </div>
 
           <button type="button" class="btn btn-soft-teal" data-action="continue-guest">
@@ -186,9 +252,8 @@
           <div class="card card-tint-amber" style="font-size:13px;">
             <strong>2 separate role interfaces:</strong>
             <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink-secondary);line-height:1.45;">
-              <li><strong>User:</strong> Personal assistance, trusted contacts, disguise &amp; security lock (no case history stored on your device, no Response Center access).</li>
-              <li><strong>Manager:</strong> Dedicated Response Center with person case histories, repeat-case alerts, restricted notes &amp; escalation.</li>
-              <li>Both roles can configure a <strong>PIN (4 or 6 digit), Pattern, or Password lock</strong>.</li>
+              <li><strong>User:</strong> Logs in directly to Child (3–10), Teen (11–17), or Adult (18+) by Date of Birth, and auto-upgrades as age passes.</li>
+              <li><strong>Manager:</strong> Must first be pre-registered to receive a unique Government ID before registering and logging in.</li>
             </ul>
           </div>
         </div>

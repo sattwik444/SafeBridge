@@ -17,8 +17,16 @@
   window.SafeBridgeScreensChildAndAccount = {
     renderChildFlow(state) {
       const cb = state && state.victimIncomingCallback;
+      const loggedAge = state.user && state.user.loggedIn ? window.SafeBridgeState.computeAgeFromDob(state.user.dob) : null;
       return `
         <div class="screen-scroll child-scroll" style="justify-content:center;gap:14px;">
+          ${state.user && state.user.loggedIn && state.user.role === 'user' ? `
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" class="badge badge-teal" style="cursor:pointer;background:#FFFFFF;border:1px solid #B6DCE2;" data-nav="profile">
+                ${esc(state.user.name)}${loggedAge != null ? ` · Age ${loggedAge}` : ''} · Profile
+              </button>
+            </div>
+          ` : ''}
           ${cb && cb.status === 'ringing' ? `
             <div class="incoming-call-card" style="text-align:left;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -390,6 +398,10 @@
 
     renderProfile(state) {
       const isManager = window.SafeBridgeState.isManager();
+      const age = state.user.loggedIn ? window.SafeBridgeState.computeAgeFromDob(state.user.dob) : null;
+      const band = window.SafeBridgeState.ageBandForAge(age);
+      const bandLabel = band === '3-10' ? 'Child Interface (3–10 yrs)' : band === '11-17' ? 'Teenager Interface (11–17 yrs)' : 'Adult Interface (18+ yrs)';
+      const regUsersCount = ((state.authDirectory && state.authDirectory.counts && state.authDirectory.counts.users) || 3);
       const lockBadge = state.security.lockType === 'none'
         ? 'Off — Tap to set PIN, Pattern, or Password'
         : `Active: ${state.security.lockType.toUpperCase()} lock enabled`;
@@ -403,6 +415,30 @@
               ${state.user.loggedIn ? `Signed in as ${esc(state.user.name)} (${esc(state.user.role)})` : 'Using SafeBridge without an account'}
             </p>
           </div>
+
+          ${state.user.loggedIn ? `
+            <div class="card card-tint-teal" style="display:flex;flex-direction:column;gap:7px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:14.5px;color:var(--teal-primary);">Verified Identity &amp; Age Counter</strong>
+                ${age != null && !isManager ? `<span class="badge badge-teal" id="profile-age-counter">Age Counter: ${age} yrs</span>` : ''}
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);line-height:1.45;">
+                <div><strong>Name:</strong> ${esc(state.user.name)} · <strong>Email:</strong> ${esc(state.user.email)}</div>
+                <div><strong>Aadhaar ID:</strong> ${esc(state.user.aadhaarMasked || 'XXXX-XXXX-0000')} · <strong>DOB:</strong> ${esc(state.user.dob || 'Not set')}</div>
+                ${isManager
+                  ? `<div><strong>Government ID:</strong> <span class="ref-code">${esc(state.user.govtId || 'GOV-SB-1001')}</span></div>`
+                  : `<div><strong>Auto Interface Tier:</strong> ${esc(bandLabel)} · <strong>Registered Users:</strong> ${regUsersCount}</div>`
+                }
+              </div>
+              ${!isManager ? `
+                <div style="margin-top:4px;padding-top:8px;border-top:1px solid rgba(15,92,102,0.16);display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input id="profile-dob-input" class="input" type="date" value="${esc(state.user.dob || '2018-05-10')}" style="flex:1;min-width:130px;min-height:36px;padding:6px 8px;font-size:13px;" />
+                  <button type="button" class="btn btn-primary btn-sm" style="min-height:36px;padding:6px 10px;font-size:12px;" data-action="profile-update-dob">Update DOB</button>
+                  ${band === '3-10' ? `<button type="button" class="btn btn-soft-teal btn-sm" style="min-height:36px;padding:6px 10px;font-size:12px;" data-action="profile-age-pass-teen">Age Passed → 11+</button>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
 
           <div class="option-list">
             <button type="button" class="option-card ${state.user.loggedIn && state.security.lockType !== 'none' ? 'selected' : ''}" data-nav="security-settings">

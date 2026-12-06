@@ -113,6 +113,28 @@ async def api_post_responder(req: Request):
     return storage.upsert_responder(payload)
 
 
+@app.get("/api/accounts")
+def api_get_accounts():
+    return storage.list_accounts()
+
+
+@app.post("/api/accounts")
+async def api_post_accounts(req: Request):
+    payload = await req.json()
+    action = (payload.get("action") or "login").strip().lower()
+    if action == "issue-govt-id":
+        res = storage.issue_govt_id(payload)
+    elif action == "register":
+        res = storage.register_account(payload)
+    elif action == "update-dob":
+        res = storage.update_account_dob(payload)
+    else:
+        res = storage.login_account(payload)
+    if res.get("error"):
+        raise HTTPException(status_code=400, detail=res["error"])
+    return res
+
+
 @app.get("/api/calls")
 def api_get_calls(id: str | None = None, direction: str | None = None):
     return storage.get_call(id, direction)

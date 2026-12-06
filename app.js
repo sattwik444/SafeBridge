@@ -54,6 +54,30 @@
     }
   }
 
+  async function apiPostAccount(payload) {
+    if (!HAS_HTTP) return { _offline: true };
+    try {
+      const res = await fetch('/api/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { error: data.error || data.detail || 'Request failed' };
+      return data;
+    } catch (_) {
+      return { _offline: true };
+    }
+  }
+
+  async function syncAccountsDirectory(forceRender = false) {
+    const data = await apiJson('/api/accounts');
+    if (data && data.accounts) {
+      Store.state.authDirectory = data;
+      if (forceRender) render();
+    }
+  }
+
   async function syncFromServer(forceRender = false) {
     const st = Store.state;
     const isMgrOrPc = isPcView || st.screen.startsWith('responder-') || Store.isManager();
@@ -865,14 +889,48 @@
     }
   }
 
+  function applyLoggedInUserAccount(acc, announceShift = false) {
+    const st = Store.state;
+    const prevBand = st.ageGate.selectedAge;
+    st.user.id = acc.id || '';
+    st.user.loggedIn = true;
+    st.user.role = acc.role || 'user';
+    st.user.name = acc.name || 'Maya Sharma';
+    st.user.email = acc.email || '';
+    st.user.dob = acc.dob || '';
+    st.user.aadhaarMasked = acc.aadhaarMasked || Store.maskAadhaar(acc.aadhaar || '');
+    st.user.govtId = acc.govtId || '';
+    st.security.locked = false;
+
+    if (st.user.role === 'user' && st.user.dob) {
+      const age = Store.computeAgeFromDob(st.user.dob);
+      const nextBand = Store.ageBandForAge(age);
+      st.ageGate.selectedAge = nextBand;
+      if (announceShift && prevBand && prevBand !== nextBand) {
+        const tierName = nextBand === '3-10' ? 'Child (3–10)' : nextBand === '11-17' ? 'Teenager (11–17)' : 'Adult (18+)';
+        toast(`Age is now ${age} — automatically transferred to ${tierName} interface`);
+      }
+    }
+    Store.persistAll();
+  }
+
   function openWorkspaceForRole() {
     const st = Store.state;
     st.history = [];
     if (Store.isManager()) {
       navigate('responder-dashboard', false);
-    } else {
-      navigate('home', false);
+      return;
     }
+    if (st.user.loggedIn && st.user.dob) {
+      const age = Store.computeAgeFromDob(st.user.dob);
+      const band = Store.ageBandForAge(age);
+      st.ageGate.selectedAge = band;
+      if (band === '3-10') {
+        navigate('child-flow', false);
+        return;
+      }
+    }
+    navigate('home', false);
   }
 
   function unlockDisguiseOrOpen() {
@@ -1481,13 +1539,13 @@
           navigate('age-gate', false);
           break;
         }
-        if (st.screen === 'child-flow') {
+        if (st.screen === 'child-flow' && !st.user.loggedIn) {
           st.ageGate.selectedAge = null;
           st.history = [];
           navigate('age-gate', false);
           break;
         }
-        const appRoots = ['home', 'age-gate', 'responder-dashboard', 'play-store', 'app-lock', 'disguise-clock', 'disguise-calendar', 'disguise-music', 'disguise-calculator'];
+        const appRoots = ['home', 'child-flow', 'age-gate', 'responder-dashboard', 'play-store', 'app-lock', 'disguise-clock', 'disguise-calendar', 'disguise-music', 'disguise-calculator'];
         if (appRoots.includes(st.screen) || st.history.length === 0) {
           lockSessionIfConfigured();
           navigate('phone-home', false);
@@ -1943,26 +2001,67 @@
         break;
       case 'select-login-role':
         st.loginDraftRole = actEl.getAttribute('data-role');
+        st.loginDraft = { identifier: '', passcode: '', govtId: '' };
         render();
         break;
+      case 'pick-demo-login': {
+        const dRole = actEl.getAttribute('data-role') || 'user';
+        st.loginDraftRole = dRole;
+        st.loginDraft = {
+          identifier: actEl.getAttribute('data-email') || '',
+          passcode: '••••••••',
+          govtId: actEl.getAttribute('data-govtid') || ''
+        };
+        render();
+        break;
+      }
       case 'login-submit': {
         const role = st.loginDraftRole || 'user';
-        st.user.loggedIn = true;
-        st.user.role = role;
-        st.user.name = role === 'manager' ? 'A. Nair' : 'Maya Sharma';
-        st.user.email = role === 'manager' ? 'coordinator.nair@partner.org' : 'maya.sharma@example.org';
-        st.security.locked = false;
-        Store.persistAll();
-        openWorkspaceForRole();
-        toast(role === 'manager' ? 'Signed in as Manager (Response Center)' : 'Signed in as User (Maya Sharma)');
+        const identifier = (document.getElementById('login-email')?.value || '').trim();
+        const passcode = (document.getElementById('login-pass')?.value || '').trim();
+        const govtId = (document.getElementById('login-govtid')?.value || '').trim().toUpperCase();
+        apiPostAccount({ action: 'login', role, identifier, passcode, govtId }).then((res) => {
+          if (res && res.error) {
+            toast(res.error);
+            return;
+          }
+          let acc = res && res.account;
+          if (!acc) {
+            const list = (st.authDirectory && st.authDirectory.accounts) || [];
+            acc = list.find(a => a.role === role && (a.email.toLowerCase() === identifier.toLowerCase() || a.name.toLowerCase() === identifier.toLowerCase()));
+            if (!acc) {
+              toast(`No ${role} account found matching "${identifier}"`);
+              return;
+            }
+            if (role === 'manager' && (acc.govtId || '').toUpperCase() !== govtId) {
+              toast('Government ID does not match this Manager account.');
+              return;
+            }
+          } else {
+            syncAccountsDirectory(false);
+          }
+          applyLoggedInUserAccount(acc, false);
+          openWorkspaceForRole();
+          if (acc.role === 'manager') {
+            toast(`Signed in as Manager ${acc.name} (${acc.govtId})`);
+          } else {
+            const age = Store.computeAgeFromDob(acc.dob);
+            const band = Store.ageBandForAge(age);
+            const tierName = band === '3-10' ? 'Child Interface' : band === '11-17' ? 'Teenager Interface' : 'Adult Interface';
+            toast(`Signed in as ${acc.name} (Age ${age}) → ${tierName}`);
+          }
+        });
         break;
       }
       case 'logout':
         st.user.loggedIn = false;
         st.user.role = 'user';
+        st.user.dob = '';
+        st.user.govtId = '';
+        st.ageGate.selectedAge = null;
         st.security.locked = false;
         Store.persistAll();
-        navigate('home', false);
+        navigate('age-gate', false);
         toast('Signed out to Guest mode');
         break;
       case 'continue-guest':
@@ -1973,39 +2072,193 @@
         navigate('home', false);
         toast('Continuing without login');
         break;
+      case 'pre-reg-govt-open': {
+        openModal(`
+          <h2 class="section-title">1. Pre-Register Manager in System</h2>
+          <p class="body-text" style="font-size:13px;">
+            System authorizes the officer first and generates a unique Government ID needed for registration &amp; login.
+          </p>
+          <div class="field-group">
+            <label class="field-label" for="gov-name">Full Name</label>
+            <input id="gov-name" class="input" type="text" placeholder="e.g. R. Banerjee" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gov-email">Official Email</label>
+            <input id="gov-email" class="input" type="email" placeholder="officer@safebridge.gov.in" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gov-aadhaar">Aadhaar Card ID (12 digits)</label>
+            <input id="gov-aadhaar" class="input" type="text" maxlength="14" placeholder="1234-5678-9012" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gov-dob">Date of Birth</label>
+            <input id="gov-dob" class="input" type="date" value="1991-06-15" />
+          </div>
+          <button type="button" class="btn btn-primary" data-action="issue-govt-submit">Authorize &amp; Generate Govt ID</button>
+          <button type="button" class="btn btn-ghost" data-action="close-modal">Cancel</button>
+        `);
+        break;
+      }
+      case 'issue-govt-submit': {
+        const name = (document.getElementById('gov-name')?.value || '').trim();
+        const email = (document.getElementById('gov-email')?.value || '').trim();
+        const aadhaar = (document.getElementById('gov-aadhaar')?.value || '').trim();
+        const dob = (document.getElementById('gov-dob')?.value || '').trim();
+        apiPostAccount({ action: 'issue-govt-id', name, email, aadhaar, dob }).then((res) => {
+          if (res && res.error) {
+            toast(res.error);
+            return;
+          }
+          let gid = res && res.govtId;
+          if (!gid) {
+            const d = aadhaar.replace(/\D/g, '');
+            if (!name || !email || !dob || d.length !== 12) {
+              toast('Name, Email, 12-digit Aadhaar ID, and Date of Birth are required.');
+              return;
+            }
+            gid = `GOV-SB-${Math.floor(1000 + Math.random() * 9000)}`;
+            st.authDirectory.govtIds.unshift({ govtId: gid, name, email, dob, aadhaarMasked: Store.maskAadhaar(aadhaar), claimed: false });
+          } else {
+            syncAccountsDirectory(true);
+          }
+          st.loginDraft = { identifier: email, passcode: '', govtId: gid };
+          openModal(`
+            <h2 class="section-title">Government ID Generated</h2>
+            <div class="card card-tint-teal" style="text-align:center;padding:14px;">
+              <div style="font-size:12px;color:var(--ink-secondary);">Unique System-Issued Government ID</div>
+              <div style="font-size:22px;font-weight:800;color:var(--teal-primary);letter-spacing:0.06em;margin-top:4px;">${esc(gid)}</div>
+              <div style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">Assigned to ${esc(name)} · Aadhaar ${esc(Store.maskAadhaar(aadhaar))}</div>
+            </div>
+            <p class="body-text" style="font-size:13px;">Now use this Government ID to complete Manager Registration or log in.</p>
+            <button type="button" class="btn btn-primary" data-action="create-account-open" data-prefill-name="${esc(name)}" data-prefill-email="${esc(email)}" data-prefill-aadhaar="${esc(aadhaar)}" data-prefill-dob="${esc(dob)}" data-prefill-govtid="${esc(gid)}">2. Continue to Create Manager Account</button>
+            <button type="button" class="btn btn-ghost" data-action="close-modal">Done</button>
+          `);
+        });
+        break;
+      }
       case 'create-account-open': {
         const role = st.loginDraftRole || 'user';
+        const pName = actEl.getAttribute('data-prefill-name') || '';
+        const pEmail = actEl.getAttribute('data-prefill-email') || '';
+        const pAadhaar = actEl.getAttribute('data-prefill-aadhaar') || '';
+        const pDob = actEl.getAttribute('data-prefill-dob') || (role === 'manager' ? '1991-06-15' : '2017-05-10');
+        const pGid = actEl.getAttribute('data-prefill-govtid') || '';
+        const initAge = Store.computeAgeFromDob(pDob);
+        const initBand = Store.ageBandForAge(initAge);
+        const initTierLbl = initBand === '3-10' ? 'Child Interface (3–10)' : initBand === '11-17' ? 'Teenager Interface (11–17)' : 'Adult Interface (18+)';
+        const userCount = (st.authDirectory && st.authDirectory.counts && st.authDirectory.counts.users) || 3;
         openModal(`
-          <h2 class="section-title">Create ${role === 'manager' ? 'Manager' : 'User'} account</h2>
-          <p class="body-text" style="font-size:14px;">
-            ${role === 'manager' ? 'Creates a demo Organization Response Center account.' : 'Only needed to save cases, trusted contacts, disguise & app lock.'}
+          <h2 class="section-title">Create ${role === 'manager' ? 'Manager' : 'User'} Account</h2>
+          <p class="body-text" style="font-size:13px;">
+            ${role === 'manager'
+              ? 'Enter the Government ID generated from pre-registration along with your Aadhaar & Date of Birth.'
+              : `Registered Users: <strong>${userCount}</strong> · Age Counter automatically selects your Child, Teen, or Adult interface.`}
           </p>
           <div class="field-group">
             <label class="field-label" for="reg-name">Name</label>
-            <input id="reg-name" class="input" type="text" value="${role === 'manager' ? 'A. Nair' : 'Maya Sharma'}" />
+            <input id="reg-name" class="input" type="text" value="${esc(pName)}" placeholder="${role === 'manager' ? 'Officer Name' : 'Your Name (e.g. Swastika)'}" />
           </div>
           <div class="field-group">
             <label class="field-label" for="reg-email">Email</label>
-            <input id="reg-email" class="input" type="email" value="${role === 'manager' ? 'coordinator.nair@partner.org' : 'maya.sharma@example.org'}" />
+            <input id="reg-email" class="input" type="email" value="${esc(pEmail)}" placeholder="name@example.org" />
           </div>
-          <button type="button" class="btn btn-primary" data-action="reg-confirm">Create account (Demo)</button>
+          <div class="field-group">
+            <label class="field-label" for="reg-aadhaar">Aadhaar Card ID (12 digits)</label>
+            <input id="reg-aadhaar" class="input" type="text" maxlength="14" value="${esc(pAadhaar)}" placeholder="XXXX-XXXX-XXXX" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="reg-dob">Date of Birth</label>
+            <input id="reg-dob" class="input" type="date" value="${esc(pDob)}" />
+            ${role === 'user' ? `
+              <div id="reg-age-counter" class="badge badge-teal" style="margin-top:4px;align-self:flex-start;">
+                Age Counter: ${initAge != null ? initAge + ' yrs' : '--'} · Auto-routes to ${esc(initTierLbl)}
+              </div>
+            ` : ''}
+          </div>
+          ${role === 'manager' ? `
+            <div class="field-group">
+              <label class="field-label" for="reg-govtid">Government ID (From System Pre-Registration)</label>
+              <input id="reg-govtid" class="input" type="text" value="${esc(pGid)}" placeholder="e.g. GOV-SB-2048" style="text-transform:uppercase;" />
+            </div>
+          ` : ''}
+          <div class="field-group">
+            <label class="field-label" for="reg-pass">${role === 'manager' ? 'Passcode' : 'Password / PIN (Optional — can also set inside Security)'}</label>
+            <input id="reg-pass" class="input" type="password" placeholder="${role === 'manager' ? 'Create manager passcode' : 'Optional passcode'}" />
+          </div>
+          <button type="button" class="btn btn-primary" data-action="reg-confirm">Register &amp; Sign In</button>
           <button type="button" class="btn btn-ghost" data-action="close-modal">Cancel</button>
         `);
         break;
       }
       case 'reg-confirm': {
         const role = st.loginDraftRole || 'user';
-        const nameInput = document.getElementById('reg-name');
-        const emailInput = document.getElementById('reg-email');
-        if (nameInput && nameInput.value.trim()) st.user.name = nameInput.value.trim();
-        if (emailInput && emailInput.value.trim()) st.user.email = emailInput.value.trim();
-        st.user.loggedIn = true;
-        st.user.role = role;
-        st.security.locked = false;
-        Store.persistAll();
-        closeModal();
-        openWorkspaceForRole();
-        toast(`${role === 'manager' ? 'Manager' : 'User'} account ready — you can set a PIN/Pattern/Password in Security`);
+        const name = (document.getElementById('reg-name')?.value || '').trim();
+        const email = (document.getElementById('reg-email')?.value || '').trim();
+        const aadhaar = (document.getElementById('reg-aadhaar')?.value || '').trim();
+        const dob = (document.getElementById('reg-dob')?.value || '').trim();
+        const govtId = (document.getElementById('reg-govtid')?.value || '').trim().toUpperCase();
+        const passcode = (document.getElementById('reg-pass')?.value || '').trim();
+        apiPostAccount({ action: 'register', role, name, email, aadhaar, dob, govtId, passcode }).then((res) => {
+          if (res && res.error) {
+            toast(res.error);
+            return;
+          }
+          let acc = res && res.account;
+          if (!acc) {
+            const d = aadhaar.replace(/\D/g, '');
+            if (!name || !email || !dob || d.length !== 12) {
+              toast('Name, Email, 12-digit Aadhaar ID, and Date of Birth are required.');
+              return;
+            }
+            if (role === 'manager') {
+              const found = (st.authDirectory.govtIds || []).find(g => g.govtId.toUpperCase() === govtId);
+              if (!found) {
+                toast(`Government ID '${govtId}' not found in pre-registration roster.`);
+                return;
+              }
+            }
+            acc = {
+              id: `ACC-${Math.floor(1000 + Math.random() * 9000)}`,
+              role, name, email, dob, aadhaarMasked: Store.maskAadhaar(aadhaar), govtId
+            };
+            st.authDirectory.accounts.push(acc);
+          } else {
+            syncAccountsDirectory(false);
+          }
+          applyLoggedInUserAccount(acc, false);
+          closeModal();
+          openWorkspaceForRole();
+          if (role === 'manager') {
+            toast(`Manager ${acc.name} registered & signed in (${acc.govtId})`);
+          } else {
+            const age = Store.computeAgeFromDob(acc.dob);
+            toast(`${acc.name} registered (Age ${age}) — routed by Date of Birth`);
+          }
+        });
+        break;
+      }
+      case 'profile-update-dob': {
+        const newDob = (document.getElementById('profile-dob-input')?.value || '').trim();
+        if (!newDob) {
+          toast('Select a valid Date of Birth');
+          break;
+        }
+        apiPostAccount({ action: 'update-dob', id: st.user.id || 'ACC-USR1', dob: newDob }).then(() => {
+          st.user.dob = newDob;
+          applyLoggedInUserAccount(st.user, true);
+          openWorkspaceForRole();
+        });
+        break;
+      }
+      case 'profile-age-pass-teen': {
+        // Simulates birthday passing so a child (<=10) reaches age 11 and auto-transfers to 11-17 Teenager interface
+        const now = new Date();
+        const elevenYrsAgo = `${now.getFullYear() - 11}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(Math.min(now.getDate(), 28)).padStart(2, '0')}`;
+        apiPostAccount({ action: 'update-dob', id: st.user.id || 'ACC-USR1', dob: elevenYrsAgo }).then(() => {
+          st.user.dob = elevenYrsAgo;
+          applyLoggedInUserAccount(st.user, true);
+          openWorkspaceForRole();
+        });
         break;
       }
       case 'select-setup-lock-type':
@@ -3004,6 +3257,17 @@
     if (anon) se.anonymous = anon.checked;
   }
 
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'reg-dob') {
+      const badge = document.getElementById('reg-age-counter');
+      if (!badge) return;
+      const age = Store.computeAgeFromDob(e.target.value);
+      const band = Store.ageBandForAge(age);
+      const lbl = band === '3-10' ? 'Child Interface (3–10)' : band === '11-17' ? 'Teenager Interface (11–17)' : 'Adult Interface (18+)';
+      badge.textContent = `Age Counter: ${age != null ? age + ' yrs' : '--'} · Auto-routes to ${lbl}`;
+    }
+  });
+
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'teen-rep-file') {
       const f = e.target.files && e.target.files[0];
@@ -3070,7 +3334,8 @@
     Store.state.security.locked = false;
     render();
     setDisplayMode('pc');
-    setInterval(() => { syncFromServer(false); }, 1800);
+    syncAccountsDirectory(true);
+    setInterval(() => { syncFromServer(false); syncAccountsDirectory(false); }, 1800);
     return;
   }
   if (demoParam === 'dual') {
@@ -3132,6 +3397,13 @@
     Store.state.screen = startScreen;
   }
 
+  // Automatic DOB age-tier check for signed-in users on load
+  if (Store.state.user.loggedIn && Store.state.user.role === 'user' && Store.state.user.dob) {
+    const curAge = Store.computeAgeFromDob(Store.state.user.dob);
+    const computedBand = Store.ageBandForAge(curAge);
+    if (!ageParam) Store.state.ageGate.selectedAge = computedBand;
+  }
+
   render();
   if (Store.state.screen === 'child-emergency') {
     startUserLocationWatch();
@@ -3139,6 +3411,7 @@
 
   // Live polling for Manager PC Portal, Responders & Victim incoming callbacks
   if (HAS_HTTP) {
+    syncAccountsDirectory(Store.state.screen === 'login');
     syncFromServer(isPcView || Store.state.screen.startsWith('responder-'));
     setInterval(() => {
       if (isPcView || Store.state.screen.startsWith('responder-') || Store.state.screen.startsWith('child-')) {
