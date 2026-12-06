@@ -45,6 +45,68 @@ def _gen_case_id():
     return f"SB-{part}"
 
 
+SEED_GOVT_IDS = [
+    {
+        "govt_id": "GOV-SB-1001",
+        "name": "A. Nair",
+        "email": "coordinator.nair@partner.org",
+        "aadhaar": "9012-4501-7833",
+        "dob": "1989-04-12",
+        "claimed": True,
+    },
+    {
+        "govt_id": "GOV-SB-2048",
+        "name": "A. Verma",
+        "email": "verma.thakurpukur@partner.org",
+        "aadhaar": "6482-1930-5512",
+        "dob": "1992-07-19",
+        "claimed": False,
+    },
+]
+
+SEED_ACCOUNTS = [
+    {
+        "id": "ACC-MGR1",
+        "role": "manager",
+        "name": "A. Nair",
+        "email": "coordinator.nair@partner.org",
+        "dob": "1989-04-12",
+        "aadhaar": "9012-4501-7833",
+        "govt_id": "GOV-SB-1001",
+        "passcode": "manager123",
+    },
+    {
+        "id": "ACC-USR1",
+        "role": "user",
+        "name": "Aarav",
+        "email": "aarav.child@example.org",
+        "dob": "2018-05-10",
+        "aadhaar": "3412-8891-4402",
+        "govt_id": "",
+        "passcode": "child123",
+    },
+    {
+        "id": "ACC-USR2",
+        "role": "user",
+        "name": "Swastika",
+        "email": "swastika.teen@example.org",
+        "dob": "2012-03-18",
+        "aadhaar": "5821-7743-1904",
+        "govt_id": "",
+        "passcode": "teen123",
+    },
+    {
+        "id": "ACC-USR3",
+        "role": "user",
+        "name": "Maya Sharma",
+        "email": "maya.sharma@example.org",
+        "dob": "2000-08-22",
+        "aadhaar": "7194-3320-8815",
+        "govt_id": "",
+        "passcode": "user123",
+    },
+]
+
 SEED_PEOPLE = [
     {
         "id": "USR-2041",
@@ -318,17 +380,61 @@ def init_db(force_reseed=False):
             )
             """
         )
+        db.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS govt_ids (
+                govt_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                aadhaar TEXT NOT NULL,
+                dob TEXT NOT NULL,
+                claimed BOOLEAN NOT NULL DEFAULT {bool_false},
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS accounts (
+                id TEXT PRIMARY KEY,
+                role TEXT NOT NULL DEFAULT 'user',
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                dob TEXT NOT NULL DEFAULT '',
+                aadhaar TEXT NOT NULL DEFAULT '',
+                govt_id TEXT NOT NULL DEFAULT '',
+                passcode TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
 
         if force_reseed:
             db.execute("DELETE FROM sms_alerts")
             db.execute("DELETE FROM locations")
             db.execute("DELETE FROM calls")
             db.execute("DELETE FROM responders")
+            db.execute("DELETE FROM accounts")
+            db.execute("DELETE FROM govt_ids")
             db.execute("DELETE FROM messages")
             db.execute("DELETE FROM cases")
             db.execute("DELETE FROM people")
 
         now_r = datetime.utcnow().isoformat() + "Z"
+        existing_g = db.fetchone("SELECT COUNT(*) AS cnt FROM govt_ids")
+        if not existing_g or existing_g["cnt"] == 0:
+            for g in SEED_GOVT_IDS:
+                db.execute(
+                    "INSERT INTO govt_ids (govt_id, name, email, aadhaar, dob, claimed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (g["govt_id"], g["name"], g["email"], g["aadhaar"], g["dob"], bool(g["claimed"]), now_r),
+                )
+        existing_acc = db.fetchone("SELECT COUNT(*) AS cnt FROM accounts")
+        if not existing_acc or existing_acc["cnt"] == 0:
+            for a in SEED_ACCOUNTS:
+                db.execute(
+                    "INSERT INTO accounts (id, role, name, email, dob, aadhaar, govt_id, passcode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (a["id"], a["role"], a["name"], a["email"], a["dob"], a["aadhaar"], a["govt_id"], a["passcode"], now_r),
+                )
         existing_r = db.fetchone("SELECT COUNT(*) AS cnt FROM responders")
         if not existing_r or existing_r["cnt"] == 0:
             for r in SEED_RESPONDERS:
@@ -1023,3 +1129,199 @@ def list_locations():
 def get_storage_mode():
     mode, _ = _get_db_mode()
     return mode
+
+
+def _compute_age(dob_str):
+    if not dob_str:
+        return None
+    try:
+        parts = [int(p) for p in dob_str.strip()[:10].split("-")]
+        if len(parts) != 3:
+            return None
+        by, bm, bd = parts
+        today = datetime.now()
+        age = today.year - by - ((today.month, today.day) < (bm, bd))
+        return max(0, age)
+    except Exception:
+        return None
+
+
+def _age_band_for_age(age):
+    if age is None:
+        return "18+"
+    if age <= 10:
+        return "3-10"
+    if age <= 17:
+        return "11-17"
+    return "18+"
+
+
+def _clean_aadhaar(raw):
+    digits = "".join(ch for ch in str(raw or "") if ch.isdigit())
+    if len(digits) == 12:
+        return f"{digits[:4]}-{digits[4:8]}-{digits[8:12]}"
+    return digits
+
+
+def _mask_aadhaar(aadhaar):
+    digits = "".join(ch for ch in str(aadhaar or "") if ch.isdigit())
+    if len(digits) >= 4:
+        return f"XXXX-XXXX-{digits[-4:]}"
+    return "XXXX-XXXX-XXXX"
+
+
+def _format_account(row):
+    if not row:
+        return None
+    age = _compute_age(row["dob"])
+    return {
+        "id": row["id"],
+        "role": row["role"],
+        "name": row["name"],
+        "email": row["email"],
+        "dob": row["dob"],
+        "age": age,
+        "ageBand": _age_band_for_age(age) if row["role"] == "user" else "manager",
+        "aadhaarMasked": _mask_aadhaar(row["aadhaar"]),
+        "govtId": row["govt_id"] or "",
+        "hasPasscode": bool(row["passcode"]),
+        "createdAt": row["created_at"],
+    }
+
+
+def list_accounts():
+    init_db()
+    with _DBConn() as db:
+        acc_rows = db.fetchall("SELECT * FROM accounts ORDER BY created_at ASC")
+        gid_rows = db.fetchall("SELECT * FROM govt_ids ORDER BY created_at DESC")
+    accounts = [_format_account(r) for r in acc_rows]
+    govt_ids = [
+        {
+            "govtId": g["govt_id"],
+            "name": g["name"],
+            "email": g["email"],
+            "dob": g["dob"],
+            "aadhaarMasked": _mask_aadhaar(g["aadhaar"]),
+            "claimed": bool(g["claimed"]),
+            "createdAt": g["created_at"],
+        }
+        for g in gid_rows
+    ]
+    user_count = sum(1 for a in accounts if a["role"] == "user")
+    mgr_count = sum(1 for a in accounts if a["role"] == "manager")
+    return {
+        "accounts": accounts,
+        "govtIds": govt_ids,
+        "counts": {
+            "total": len(accounts),
+            "users": user_count,
+            "managers": mgr_count,
+            "authorizedGovtIds": len(govt_ids),
+        },
+    }
+
+
+def issue_govt_id(payload):
+    init_db()
+    name = (payload.get("name") or "").strip()
+    email = (payload.get("email") or "").strip()
+    dob = (payload.get("dob") or "").strip()
+    aadhaar = _clean_aadhaar(payload.get("aadhaar") or "")
+    if not name or not email or not dob or len("".join(c for c in aadhaar if c.isdigit())) != 12:
+        return {"error": "Name, Email, 12-digit Aadhaar ID, and Date of Birth are required to issue a Government ID."}
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    digits = "".join(random.choices(string.digits, k=4))
+    govt_id = f"GOV-SB-{digits}"
+    with _DBConn() as db:
+        while db.fetchone("SELECT govt_id FROM govt_ids WHERE govt_id = ?", (govt_id,)):
+            govt_id = f"GOV-SB-{''.join(random.choices(string.digits, k=4))}"
+        db.execute(
+            "INSERT INTO govt_ids (govt_id, name, email, aadhaar, dob, claimed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (govt_id, name, email, aadhaar, dob, False, now_iso),
+        )
+    return {
+        "govtId": govt_id,
+        "record": {
+            "govtId": govt_id,
+            "name": name,
+            "email": email,
+            "dob": dob,
+            "aadhaarMasked": _mask_aadhaar(aadhaar),
+            "claimed": False,
+        },
+    }
+
+
+def register_account(payload):
+    init_db()
+    role = (payload.get("role") or "user").strip().lower()
+    name = (payload.get("name") or "").strip()
+    email = (payload.get("email") or "").strip()
+    dob = (payload.get("dob") or "").strip()
+    aadhaar = _clean_aadhaar(payload.get("aadhaar") or "")
+    passcode = (payload.get("passcode") or "").strip()
+    govt_id = (payload.get("govtId") or "").strip().upper()
+    if not name or not email or not dob or len("".join(c for c in aadhaar if c.isdigit())) != 12:
+        return {"error": "Name, Email, 12-digit Aadhaar ID, and Date of Birth are required."}
+
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    acc_id = f"ACC-{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}"
+
+    with _DBConn() as db:
+        if role == "manager":
+            if not govt_id:
+                return {"error": "Government ID is required for Manager registration."}
+            gid_row = db.fetchone("SELECT * FROM govt_ids WHERE UPPER(govt_id) = UPPER(?)", (govt_id,))
+            if not gid_row:
+                return {"error": f"Government ID '{govt_id}' is not registered in our system yet. Pre-register first to generate a Government ID."}
+            if _clean_aadhaar(gid_row["aadhaar"]) != aadhaar:
+                return {"error": "Aadhaar ID does not match the pre-registered Government ID record."}
+            db.execute("UPDATE govt_ids SET claimed = ? WHERE govt_id = ?", (True, gid_row["govt_id"]))
+            govt_id = gid_row["govt_id"]
+
+        db.execute(
+            "INSERT INTO accounts (id, role, name, email, dob, aadhaar, govt_id, passcode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (acc_id, role, name, email, dob, aadhaar, govt_id, passcode, now_iso),
+        )
+        row = db.fetchone("SELECT * FROM accounts WHERE id = ?", (acc_id,))
+    return {"account": _format_account(row), "counts": list_accounts()["counts"]}
+
+
+def login_account(payload):
+    init_db()
+    role = (payload.get("role") or "user").strip().lower()
+    identifier = (payload.get("identifier") or payload.get("email") or "").strip().lower()
+    passcode = (payload.get("passcode") or "").strip()
+    govt_id = (payload.get("govtId") or "").strip().upper()
+    if not identifier:
+        return {"error": "Enter your email or username."}
+
+    with _DBConn() as db:
+        row = db.fetchone(
+            "SELECT * FROM accounts WHERE role = ? AND (LOWER(email) = ? OR LOWER(name) = ?) ORDER BY created_at DESC LIMIT 1",
+            (role, identifier, identifier),
+        )
+        if not row:
+            return {"error": f"No {role} account found matching '{identifier}'."}
+        if role == "manager":
+            if not govt_id:
+                return {"error": "Government ID is required for Manager login."}
+            if (row["govt_id"] or "").upper() != govt_id:
+                return {"error": "Government ID does not match this Manager account."}
+        if passcode and passcode != "••••••••" and row["passcode"] and row["passcode"] != passcode:
+            return {"error": "Incorrect passcode."}
+    return {"account": _format_account(row), "counts": list_accounts()["counts"]}
+
+
+def update_account_dob(payload):
+    init_db()
+    acc_id = (payload.get("id") or "").strip()
+    dob = (payload.get("dob") or "").strip()
+    if not acc_id or not dob:
+        return {"error": "Account ID and Date of Birth required."}
+    with _DBConn() as db:
+        db.execute("UPDATE accounts SET dob = ? WHERE id = ?", (dob, acc_id))
+        row = db.fetchone("SELECT * FROM accounts WHERE id = ?", (acc_id,))
+    if not row:
+        return {"error": "Account not found."}
+    return {"account": _format_account(row)}
