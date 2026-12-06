@@ -16,59 +16,94 @@
 
   function teenHeroIllustration(kind) {
     if (kind === 'help') {
+      // Stylish teen in zip-hoodie wearing headphones & holding phone with SOS alert
       return `
-        <svg width="128" height="92" viewBox="0 0 132 96" aria-hidden="true">
-          <circle cx="46" cy="50" r="35" fill="#CCFBF1"/>
-          <path d="M27 42 C26 23, 35 13, 47 13 C59 13, 68 23, 66 42 Z" fill="#3B2316"/>
-          <path d="M25 87 C26 67, 34 60, 46 60 C58 60, 66 67, 67 87 Z" fill="#0F766E"/>
-          <path d="M36 60 C39 67, 53 67, 56 60 L54 87 L38 87 Z" fill="#14B8A6"/>
-          <rect x="41.5" y="52" width="9" height="10" rx="4.5" fill="#EBB892"/>
-          <path d="M32 39 C32 25, 60 25, 60 39 C60 51, 53 57, 46 57 C39 57, 32 51, 32 39 Z" fill="#FAD3B4"/>
-          <path d="M31 37 C31 21, 40 16, 49 16 C58 16, 62 23, 61 36 C56 28, 49 25, 42 27 C36 29, 32 33, 31 37 Z" fill="#3B2316"/>
-          <path d="M28 40 C28 24, 38 19, 46 19 C54 19, 64 24, 64 40" fill="none" stroke="#0F5C66" stroke-width="3.2" stroke-linecap="round"/>
-          <rect x="25" y="36" width="5" height="10" rx="2.5" fill="#0F5C66"/>
-          <rect x="62" y="36" width="5" height="10" rx="2.5" fill="#0F5C66"/>
-          <circle cx="40.5" cy="41.5" r="2.1" fill="#1F2937"/>
-          <circle cx="51.5" cy="41.5" r="2.1" fill="#1F2937"/>
-          <path d="M41.5 48.5 Q46 52 50.5 48.5" fill="none" stroke="#8C4B3E" stroke-width="1.9" stroke-linecap="round"/>
-          <rect x="73" y="20" width="46" height="30" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.2"/>
-          <path d="M80 48 L71 57 L87 50 Z" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/>
-          <rect x="76" y="44" width="14" height="6" fill="#FFFFFF"/>
-          <text x="96" y="39" text-anchor="middle" font-size="12" font-weight="800" fill="#DC2626" font-family="sans-serif">SOS</text>
+        <svg width="114" height="86" viewBox="0 0 120 92" aria-hidden="true">
+          <rect x="6" y="6" width="108" height="80" rx="18" fill="#EEF7F8"/>
+          <!-- Back Hair -->
+          <path d="M26 42 C25 22, 34 12, 46 12 C58 12, 66 22, 65 42 Z" fill="#231815"/>
+          <!-- Teen Hoodie & Jacket -->
+          <path d="M20 86 C21 65, 31 57, 45 57 C59 57, 69 65, 70 86 Z" fill="#0F5C66"/>
+          <path d="M36 58 L45 68 L54 58 L52 86 L38 86 Z" fill="#F8FAFC"/>
+          <path d="M32 58 C36 65, 54 65, 58 58 L55 54 C50 59, 40 59, 35 54 Z" fill="#0B464E"/>
+          <!-- Neck & Tapered Teen Face -->
+          <rect x="41" y="48" width="8" height="10" rx="4" fill="#E6B38E"/>
+          <path d="M32 34 C32 21, 58 21, 58 34 C58 45, 52 53, 45 53 C38 53, 32 45, 32 34 Z" fill="#F6C9A7"/>
+          <!-- Layered Teen Hair -->
+          <path d="M31 35 C30 19, 39 14, 48 14 C57 14, 61 21, 60 33 C56 24, 48 22, 40 25 C35 27, 32 31, 31 35 Z" fill="#231815"/>
+          <path d="M36 18 C43 13, 53 14, 58 20 C52 17, 43 17, 36 18 Z" fill="#44302A"/>
+          <!-- Modern Headphones -->
+          <path d="M28 36 C28 18, 62 18, 62 36" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="24" y="31" width="5.5" height="11" rx="2.7" fill="#1E293B"/>
+          <rect x="60.5" y="31" width="5.5" height="11" rx="2.7" fill="#1E293B"/>
+          <!-- Eyes & Confident Expression -->
+          <path d="M37.5 34.5 Q40 33 42.5 34.5" fill="none" stroke="#231815" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M47.5 34.5 Q50 33 52.5 34.5" fill="none" stroke="#231815" stroke-width="1.3" stroke-linecap="round"/>
+          <circle cx="40" cy="38" r="1.8" fill="#1E293B"/><circle cx="50" cy="38" r="1.8" fill="#1E293B"/>
+          <path d="M41.5 45.5 Q45 48 48.5 45.5" fill="none" stroke="#8C4B3E" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- Sleek Smartphone Card -->
+          <rect x="74" y="18" width="32" height="54" rx="7" fill="#1E293B"/>
+          <rect x="77" y="23" width="26" height="42" rx="4" fill="#FFFFFF"/>
+          <rect x="81" y="29" width="18" height="14" rx="5" fill="#DC2626"/>
+          <text x="90" y="39" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF" font-family="sans-serif">SOS</text>
+          <rect x="81" y="47" width="18" height="4" rx="2" fill="#CBD5E1"/>
+          <rect x="81" y="54" width="12" height="4" rx="2" fill="#E2E8F0"/>
         </svg>`;
     }
     if (kind === 'specific') {
+      // Teen wearing hoodie & backpack strap next to shield + checklist card
       return `
-        <svg width="128" height="92" viewBox="0 0 132 96" aria-hidden="true">
-          <circle cx="46" cy="50" r="35" fill="#EDE9FE"/>
-          <path d="M28 43 C27 23, 36 13, 47 13 C58 13, 66 23, 65 43 Z" fill="#2E1C14"/>
-          <path d="M25 87 C26 67, 34 60, 46 60 C58 60, 66 67, 67 87 Z" fill="#6D28D9"/>
-          <path d="M35 61 C38 68, 54 68, 57 61 L55 70 C50 74, 42 74, 37 70 Z" fill="#5B21B6"/>
-          <rect x="41.5" y="52" width="9" height="10" rx="4.5" fill="#E8B690"/>
-          <path d="M32 39 C32 25, 60 25, 60 39 C60 51, 53 57, 46 57 C39 57, 32 51, 32 39 Z" fill="#F5C7A5"/>
-          <path d="M31 37 C31 22, 39 17, 48 17 C57 17, 61 24, 61 36 C56 29, 48 26, 40 28 C35 29, 32 33, 31 37 Z" fill="#2E1C14"/>
-          <circle cx="40.5" cy="41.5" r="2.1" fill="#1F2937"/>
-          <circle cx="51.5" cy="41.5" r="2.1" fill="#1F2937"/>
-          <path d="M42 48.5 Q46 51.5 50 48.5" fill="none" stroke="#8C4B3E" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M96 18 L115 26 V45 C115 58 106 68 96 73 C86 68 77 58 77 45 V26 Z" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2.4"/>
-          <circle cx="96" cy="44" r="9" fill="#DDD6FE"/>
-          <polygon points="100,40 97,46 92,48 95,42" fill="#6D28D9"/>
+        <svg width="114" height="86" viewBox="0 0 120 92" aria-hidden="true">
+          <rect x="6" y="6" width="108" height="80" rx="18" fill="#F2F0FA"/>
+          <!-- Teen Hair -->
+          <path d="M25 41 C24 21, 34 12, 45 12 C56 12, 65 21, 64 41 Z" fill="#2A1D18"/>
+          <!-- Hoodie + Backpack Straps -->
+          <path d="M20 86 C21 65, 31 57, 45 57 C59 57, 69 65, 70 86 Z" fill="#4F46E5"/>
+          <rect x="29" y="59" width="5" height="27" rx="2" fill="#312E81"/>
+          <rect x="56" y="59" width="5" height="27" rx="2" fill="#312E81"/>
+          <path d="M36 58 C39 65, 51 65, 54 58 L52 67 C47 71, 43 71, 38 67 Z" fill="#4338CA"/>
+          <!-- Neck & Tapered Teen Face -->
+          <rect x="41" y="48" width="8" height="10" rx="4" fill="#E4B08A"/>
+          <path d="M32 34 C32 21, 58 21, 58 34 C58 45, 52 53, 45 53 C38 53, 32 45, 32 34 Z" fill="#F3C5A2"/>
+          <path d="M31 35 C30 20, 39 14, 48 14 C57 14, 60 21, 59 33 C54 25, 45 23, 38 26 C34 28, 32 31, 31 35 Z" fill="#2A1D18"/>
+          <circle cx="40" cy="38" r="1.8" fill="#1E293B"/><circle cx="50" cy="38" r="1.8" fill="#1E293B"/>
+          <path d="M42 45.5 Q45 47.8 48 45.5" fill="none" stroke="#8C4B3E" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- Sleek Shield Guide -->
+          <path d="M90 19 L106 25 V42 C106 54 98 63 90 67 C82 63 74 54 74 42 V25 Z" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.2"/>
+          <circle cx="90" cy="41" r="8.5" fill="#E0E7FF"/>
+          <polygon points="94,37 91.5,43.5 86,45 88.5,38.5" fill="#4F46E5"/>
         </svg>`;
     }
+    // Two distinct older teenagers supporting one another cleanly
     return `
-      <svg width="128" height="92" viewBox="0 0 132 96" aria-hidden="true">
-        <circle cx="66" cy="50" r="37" fill="#FEF3C7"/>
-        <path d="M22 87 C23 68, 30 62, 41 62 C52 62, 59 68, 60 87 Z" fill="#D97706"/>
-        <path d="M72 87 C73 68, 80 62, 91 62 C102 62, 109 68, 110 87 Z" fill="#0F766E"/>
-        <circle cx="41" cy="42" r="13.5" fill="#FAD3B4"/>
-        <path d="M27.5 41 C27.5 27, 36 22, 43 22 C50 22, 55 28, 54.5 41 C50 34, 44 32, 38 33 C33 34, 29 37, 27.5 41 Z" fill="#4A2C1D"/>
-        <circle cx="91" cy="42" r="13.5" fill="#F0BE98"/>
-        <path d="M77.5 41 C77.5 27, 86 22, 93 22 C100 22, 105 28, 104.5 41 C100 34, 94 32, 88 33 C83 34, 79 37, 77.5 41 Z" fill="#2A1B14"/>
-        <circle cx="36.5" cy="42.5" r="1.8" fill="#1F2937"/><circle cx="45.5" cy="42.5" r="1.8" fill="#1F2937"/>
-        <circle cx="86.5" cy="42.5" r="1.8" fill="#1F2937"/><circle cx="95.5" cy="42.5" r="1.8" fill="#1F2937"/>
-        <path d="M37.5 48 Q41 51 44.5 48" fill="none" stroke="#8C4B3E" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M87.5 48 Q91 51 94.5 48" fill="none" stroke="#8C4B3E" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M66 25 C62.5 21.5, 57 24, 57 28.5 C57 33.5, 66 39, 66 39 C66 39, 75 33.5, 75 28.5 C75 24, 69.5 21.5, 66 25 Z" fill="#EF4444"/>
+      <svg width="114" height="86" viewBox="0 0 120 92" aria-hidden="true">
+        <rect x="6" y="6" width="108" height="80" rx="18" fill="#F8F4EC"/>
+        <!-- Teen A (Left, taller friend in teal jacket) -->
+        <path d="M22 40 C21 23, 29 15, 38 15 C47 15, 54 23, 53 40 Z" fill="#241914"/>
+        <path d="M16 86 C17 65, 25 57, 38 57 C50 57, 57 65, 58 86 Z" fill="#0F5C66"/>
+        <rect x="34.5" y="48" width="7" height="10" rx="3.5" fill="#E4AF89"/>
+        <path d="M27 34 C27 23, 49 23, 49 34 C49 44, 44 50, 38 50 C32 50, 27 44, 27 34 Z" fill="#F5C6A3"/>
+        <path d="M26 35 C26 22, 33 17, 40 17 C47 17, 51 23, 50 33 C46 26, 39 24, 33 27 C29 29, 27 31, 26 35 Z" fill="#241914"/>
+        <circle cx="34" cy="37" r="1.6" fill="#1E293B"/><circle cx="42" cy="37" r="1.6" fill="#1E293B"/>
+        <path d="M35 43.5 Q38 45.8 41 43.5" fill="none" stroke="#8C4B3E" stroke-width="1.5" stroke-linecap="round"/>
+
+        <!-- Supportive arm around peer -->
+        <path d="M51 64 Q61 60 68 63" fill="none" stroke="#0F5C66" stroke-width="6.5" stroke-linecap="round"/>
+
+        <!-- Teen B (Right, peer in hoodie with backpack strap) -->
+        <path d="M67 43 C66 25, 73 17, 83 17 C93 17, 99 25, 98 43 Z" fill="#3B2316"/>
+        <path d="M61 86 C62 66, 70 59, 82 59 C94 59, 102 66, 103 86 Z" fill="#D97706"/>
+        <rect x="70" y="61" width="4" height="25" rx="2" fill="#92400E"/>
+        <rect x="90" y="61" width="4" height="25" rx="2" fill="#92400E"/>
+        <rect x="78.5" y="50" width="7" height="10" rx="3.5" fill="#EAB690"/>
+        <path d="M71 36 C71 25, 93 25, 93 36 C93 46, 88 52, 82 52 C76 52, 71 46, 71 36 Z" fill="#FAD3B4"/>
+        <path d="M70 36 C70 23, 77 19, 84 19 C91 19, 94 24, 94 35 C89 28, 82 26, 76 29 C73 30, 71 33, 70 36 Z" fill="#3B2316"/>
+        <circle cx="78" cy="39" r="1.6" fill="#1E293B"/><circle cx="86" cy="39" r="1.6" fill="#1E293B"/>
+        <path d="M79 45.5 Q82 47.5 85 45.5" fill="none" stroke="#8C4B3E" stroke-width="1.5" stroke-linecap="round"/>
+
+        <!-- Small Care Badge -->
+        <circle cx="60" cy="24" r="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+        <path d="M60 20.5 C57.8 18.2, 54 19.8, 54 22.8 C54 26.2, 60 29.8, 60 29.8 C60 29.8, 66 26.2, 66 22.8 C66 19.8, 62.2 18.2, 60 20.5 Z" fill="#DC2626"/>
       </svg>`;
   }
 
