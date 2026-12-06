@@ -234,25 +234,25 @@
           id: 'Someone is chasing me',
           title: 'Someone is chasing me',
           sub: 'Immediate danger · Send live location now',
-          tone: 'urgent'
+          tone: 'purple'
         },
         {
           id: "I'm lost",
           title: "I'm lost",
           sub: 'Need safe pickup & live tracking',
-          tone: 'amber'
+          tone: 'yellow'
         },
         {
           id: "I'm being kidnapped",
           title: "I'm being kidnapped",
           sub: 'Critical SOS · Silent continuous tracking',
-          tone: 'critical'
+          tone: 'red'
         },
         {
           id: 'I need an ambulance',
           title: 'I need an ambulance',
           sub: 'Urgent medical emergency at my location',
-          tone: 'medical'
+          tone: 'green'
         }
       ];
 

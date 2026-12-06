@@ -1937,24 +1937,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 6px 14px rgba(185, 28, 28, 0.12);
 }
 
-.sos-card.sos-tone-critical {
-  background: #FEF2F2;
-  border-color: #F87171;
+.sos-card.sos-tone-purple {
+  background: #F3E8FF;
+  border-color: #9333EA;
 }
 
-.sos-card.sos-tone-urgent {
-  background: #FFF5F5;
-  border-color: #FCA5A5;
+.sos-card.sos-tone-yellow {
+  background: #FEF9C3;
+  border-color: #EAB308;
 }
 
-.sos-card.sos-tone-amber {
-  background: #FFFBEB;
-  border-color: #FCD34D;
+.sos-card.sos-tone-red {
+  background: #FEE2E2;
+  border-color: #EF4444;
 }
 
-.sos-card.sos-tone-medical {
-  background: #F0F9FF;
-  border-color: #93C5FD;
+.sos-card.sos-tone-green {
+  background: #DCFCE7;
+  border-color: #22C55E;
+}
+
+.sos-card.sos-tone-purple .sos-pill {
+  background: #7E22CE;
+}
+
+.sos-card.sos-tone-yellow .sos-pill {
+  background: #B45309;
+}
+
+.sos-card.sos-tone-red .sos-pill {
+  background: #DC2626;
+}
+
+.sos-card.sos-tone-green .sos-pill {
+  background: #15803D;
 }
 
 .sos-card.selected {
