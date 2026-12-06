@@ -2042,6 +2042,110 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* =========================================================
+   Full-Width Desktop Manager Command Portal (PC View)
+   ========================================================= */
+.pc-portal-stage {
+  width: 100%;
+  max-width: 1180px;
+}
+
+.pc-portal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pc-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 14px;
+}
+
+.pc-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pc-kpi-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.pc-kpi-box.urgent { background: #FEF2F2; border-color: #FECACA; }
+.pc-kpi-box.amber { background: #FFFBEB; border-color: #FDE68A; }
+.pc-kpi-box.teal { background: #EAF4F4; border-color: #BCE0E0; }
+
+.pc-kpi-num {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.pc-kpi-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.pc-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.pc-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pc-map-box {
+  width: 100%;
+  height: 280px;
+  border-radius: 14px;
+  background: #DCE8F2;
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+
+.pc-resp-row,
+.pc-missed-row,
+.pc-case-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: #FFFFFF;
+}
+
+.pc-resp-row,
+.pc-missed-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 960px) {
+  .pc-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  .pc-grid { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
    Working Disguise Utility Apps (Clock, Calendar, Music, Calc)
    ========================================================= */
 .disguise-clock-shell {

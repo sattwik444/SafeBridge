@@ -174,12 +174,16 @@
         active: false,
         callId: null,
         caseId: null,
-        status: 'idle', // 'idle' | 'connecting' | 'connected-live' | 'connected-sim'
+        status: 'idle', // 'idle' | 'connecting' | 'connected-live' | 'missed'
+        stageText: '',
+        targetUnit: 'R1',
         seconds: 0,
         muted: false,
         speaker: true,
-        greetingNote: ''
+        smsSent: false
       },
+
+      victimIncomingCallback: null,
 
       someoneElse: {
         who: null,
@@ -212,12 +216,16 @@
         selectedCaseId: 'SB-4P12',
         selectedPersonId: 'USR-2041',
         unlockedSensitiveIds: {},
+        activeUnitId: 'R1',
         incomingCall: null,
         activeCallId: null,
         callMuted: false,
         myLat: null,
         myLng: null,
         myAccuracy: null,
+        responders: [],
+        missedCalls: [],
+        smsAlerts: [],
         summary: { active: 24, immediate: 1, high: 1, followup: 1, awaiting: 1 },
         cases: JSON.parse(JSON.stringify(DATA.initialResponderCases)),
         people: JSON.parse(JSON.stringify(DATA.initialManagerPeople))

@@ -5,23 +5,25 @@
   let musicPlaying = false;
   let stepIdx = 0;
 
-  // Voice call audio + ringback + WebRTC peer state
+  // Voice call & sequence audio state
   let ringTimer = null;
   let ringActive = false;
-  let greetingEl = null;
-  let greetingSrcNode = null;
-  let greetingGain = null;
+  let clipEl = null;
+  let clipSrcNode = null;
+  let clipGain = null;
+  let clipMuted = false;
+  let clipGen = 0;
+
   let remoteAudioEl = null;
   let pc = null;
   let localStream = null;
-  let pendingIce = [];
-  let greetingGen = 0;
+  let cachedIceServers = null;
+  let cachedIceAt = 0;
 
-  const GREETING_CANDIDATES = [
-    'assets/helper-greeting.mp3',
-    'assets/helper-greeting.wav',
-    'assets/helper-greeting.m4a',
-    'assets/helper-greeting.ogg'
+  const DEFAULT_ICE = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
   ];
 
   const SCALE_BY_LANG = {
@@ -64,22 +66,39 @@
       remoteAudioEl = document.createElement('audio');
       remoteAudioEl.autoplay = true;
       remoteAudioEl.playsInline = true;
+      remoteAudioEl.setAttribute('playsinline', 'true');
       remoteAudioEl.style.display = 'none';
       document.body.appendChild(remoteAudioEl);
     }
+    remoteAudioEl.muted = false;
+    remoteAudioEl.volume = 1.0;
     return remoteAudioEl;
   }
 
-  function createPeer(onIceCandidate, onConnected) {
+  async function loadIceServers() {
+    if (cachedIceServers && Date.now() - cachedIceAt < 300000) {
+      return cachedIceServers;
+    }
+    if (window.location.protocol.startsWith('http')) {
+      try {
+        const r = await fetch('/api/rtc-config');
+        if (r.ok) {
+          const data = await r.json();
+          if (data && Array.isArray(data.iceServers) && data.iceServers.length) {
+            cachedIceServers = data.iceServers;
+            cachedIceAt = Date.now();
+            return cachedIceServers;
+          }
+        }
+      } catch (_) {}
+    }
+    return DEFAULT_ICE;
+  }
+
+  function createPeer(iceServers, onIceCandidate, onStateChange) {
     const RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection;
     if (!RTCPC) return null;
-    const peer = new RTCPC({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' }
-      ]
-    });
+    const peer = new RTCPC({ iceServers: iceServers || DEFAULT_ICE });
     peer.onicecandidate = (e) => {
       if (e.candidate && onIceCandidate) {
         onIceCandidate(e.candidate.toJSON());
@@ -87,20 +106,21 @@
     };
     peer.ontrack = (e) => {
       const el = ensureRemoteAudio();
-      if (e.streams && e.streams[0]) {
-        el.srcObject = e.streams[0];
-        el.play().catch(() => {});
-      }
+      const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+      el.srcObject = stream;
+      el.muted = clipMuted;
+      el.play().catch(() => {});
     };
-    peer.onconnectionstatechange = () => {
-      if ((peer.connectionState === 'connected' || peer.iceConnectionState === 'connected') && onConnected) {
-        onConnected();
-      }
+    const emitState = () => {
+      const st = peer.connectionState || peer.iceConnectionState || '';
+      if (onStateChange) onStateChange(st);
     };
+    peer.onconnectionstatechange = emitState;
+    peer.oniceconnectionstatechange = emitState;
     return peer;
   }
 
-  function waitForIceWindow(peer, ms = 650) {
+  function waitForIceWindow(peer, ms = 750) {
     return new Promise((resolve) => {
       if (!peer || peer.iceGatheringState === 'complete') {
         resolve();
@@ -129,9 +149,7 @@
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
     },
-    speak() {
-      // Read-aloud disabled
-    },
+    speak() {},
     isMusicPlaying() {
       return musicPlaying;
     },
@@ -161,14 +179,33 @@
       }
     },
 
-    // Gentle ringback chime while waiting for responder/agent
+    // Must be called synchronously inside user click handlers before any await
+    unlockCallAudio() {
+      ensureCtx();
+      const el = ensureRemoteAudio();
+      // Play 1-frame silent buffer / prime element inside gesture so async ontrack never gets blocked
+      try {
+        const ctx = ensureCtx();
+        if (ctx) {
+          const b = ctx.createBuffer(1, 1, 22050);
+          const s = ctx.createBufferSource();
+          s.buffer = b;
+          s.connect(ctx.destination);
+          s.start(0);
+        }
+      } catch (_) {}
+      if (el && !el.srcObject) {
+        el.muted = false;
+      }
+    },
+
     startRingback() {
       this.stopRingback();
       ringActive = true;
       const pulse = () => {
         if (!ringActive) return;
-        playNote(440, 0.38, 0.06);
-        setTimeout(() => { if (ringActive) playNote(480, 0.38, 0.05); }, 180);
+        playNote(440, 0.35, 0.05);
+        setTimeout(() => { if (ringActive) playNote(480, 0.35, 0.045); }, 180);
       };
       pulse();
       ringTimer = setInterval(pulse, 2200);
@@ -181,123 +218,113 @@
       }
     },
 
-    // Plays recorded helper-greeting audio (.mp3/.wav/.m4a/.ogg) using unlocked AudioContext first (mobile-safe)
-    playGreeting(onStatus) {
-      this.stopGreeting();
-      const myGen = ++greetingGen;
+    // Plays an imported voice clip (e.g. 'assets/1.mp4', 'assets/2.mp4', 'assets/3.mp4') once and resolves when finished or cancelled
+    playClipOnce(src) {
+      this.stopClip();
+      const myGen = ++clipGen;
       const ctx = ensureCtx();
 
-      const tryHtmlAudio = (src, nextFn) => {
-        const el = new Audio(src);
-        el.playsInline = true;
-        greetingEl = el;
-        el.oncanplaythrough = () => {
-          el.oncanplaythrough = null;
-          if (myGen !== greetingGen) return;
-          el.play().then(() => {
-            if (onStatus) onStatus('playing', src);
-          }).catch(() => {
-            if (onStatus) onStatus('blocked', src);
-          });
-        };
-        el.onended = () => {
-          if (onStatus) onStatus('ended', src);
-        };
-        el.onerror = () => {
-          if (greetingEl === el && myGen === greetingGen) nextFn();
-        };
-        el.load();
-      };
+      return new Promise(async (resolve) => {
+        const finish = (ok) => resolve({ ok, cancelled: myGen !== clipGen });
 
-      let idx = 0;
-      const tryNext = async () => {
-        if (myGen !== greetingGen) return;
-        if (idx >= GREETING_CANDIDATES.length) {
-          playNote(523.25, 0.45, 0.07);
-          setTimeout(() => playNote(659.25, 0.55, 0.07), 160);
-          if (onStatus) onStatus('missing-file');
-          return;
-        }
-        const src = GREETING_CANDIDATES[idx++];
         if (ctx && window.fetch) {
           try {
             const resp = await fetch(src);
-            if (!resp.ok) {
-              tryNext();
+            if (myGen !== clipGen) return finish(false);
+            if (resp.ok) {
+              const buf = await resp.arrayBuffer();
+              if (myGen !== clipGen) return finish(false);
+              const decoded = await ctx.decodeAudioData(buf);
+              if (myGen !== clipGen) return finish(false);
+              const node = ctx.createBufferSource();
+              const gain = ctx.createGain();
+              node.buffer = decoded;
+              gain.gain.value = clipMuted ? 0 : 1;
+              node.connect(gain);
+              gain.connect(ctx.destination);
+              node.onended = () => {
+                if (clipSrcNode === node) clipSrcNode = null;
+                finish(true);
+              };
+              clipSrcNode = node;
+              clipGain = gain;
+              node.start(0);
               return;
             }
-            const buf = await resp.arrayBuffer();
-            if (myGen !== greetingGen) return;
-            const decoded = await ctx.decodeAudioData(buf);
-            if (myGen !== greetingGen) return;
-            const srcNode = ctx.createBufferSource();
-            const gainNode = ctx.createGain();
-            srcNode.buffer = decoded;
-            gainNode.gain.value = 1;
-            srcNode.connect(gainNode);
-            gainNode.connect(ctx.destination);
-            srcNode.onended = () => {
-              if (greetingSrcNode === srcNode) {
-                greetingSrcNode = null;
-                if (onStatus) onStatus('ended', src);
-              }
-            };
-            greetingSrcNode = srcNode;
-            greetingGain = gainNode;
-            srcNode.start(0);
-            if (onStatus) onStatus('playing', src);
-            return;
           } catch (_) {
-            // Fall through to HTMLAudioElement if decodeAudioData fails on this codec
+            if (myGen !== clipGen) return finish(false);
           }
         }
-        tryHtmlAudio(src, tryNext);
-      };
-      tryNext();
+
+        // Fallback HTMLAudioElement
+        const el = new Audio(src);
+        el.playsInline = true;
+        el.muted = clipMuted;
+        clipEl = el;
+        el.onended = () => {
+          if (clipEl === el) clipEl = null;
+          finish(true);
+        };
+        el.onerror = () => {
+          if (clipEl === el) clipEl = null;
+          finish(false);
+        };
+        el.play().catch(() => finish(false));
+      });
     },
-    stopGreeting() {
-      greetingGen += 1;
-      if (greetingSrcNode) {
-        try { greetingSrcNode.stop(); } catch (_) {}
-        greetingSrcNode = null;
+    stopClip() {
+      clipGen += 1;
+      if (clipSrcNode) {
+        try { clipSrcNode.stop(); } catch (_) {}
+        clipSrcNode = null;
       }
-      greetingGain = null;
-      if (greetingEl) {
+      clipGain = null;
+      if (clipEl) {
         try {
-          greetingEl.pause();
-          greetingEl.src = '';
+          clipEl.pause();
+          clipEl.src = '';
         } catch (_) {}
-        greetingEl = null;
+        clipEl = null;
       }
     },
-    setGreetingMuted(muted) {
-      if (greetingGain) greetingGain.gain.value = muted ? 0 : 1;
-      if (greetingEl) greetingEl.muted = !!muted;
-      if (remoteAudioEl) remoteAudioEl.muted = !!muted;
+    setAudioOutputMuted(muted) {
+      clipMuted = !!muted;
+      if (clipGain) clipGain.gain.value = clipMuted ? 0 : 1;
+      if (clipEl) clipEl.muted = clipMuted;
+      if (remoteAudioEl) remoteAudioEl.muted = clipMuted;
     },
 
-    // WebRTC Hybrid Live Calling
-    async startCallerPeer(onIce, onConnected) {
+    // WebRTC 2-Way Live Calling (STUN + optional TURN)
+    async startCallerPeer(onIce, onStateChange) {
       this.closeCallPeer();
-      pendingIce = [];
+      const pendingIce = [];
       let flushIce = true;
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        pc = createPeer((cand) => {
-          if (flushIce) {
-            pendingIce.push(cand);
-          } else if (onIce) {
-            onIce(cand);
-          }
-        }, onConnected);
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        const iceServers = await loadIceServers();
+        pc = createPeer(iceServers, (cand) => {
+          if (flushIce) pendingIce.push(cand);
+          else if (onIce) onIce(cand);
+        }, onStateChange);
         if (!pc) return null;
-        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-        const offer = await pc.createOffer();
+        localStream.getAudioTracks().forEach(t => {
+          t.enabled = true;
+          pc.addTrack(t, localStream);
+        });
+        pc.getTransceivers().forEach(tr => { tr.direction = 'sendrecv'; });
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
-        await waitForIceWindow(pc, 650);
+        await waitForIceWindow(pc, 750);
         flushIce = false;
-        return { sdp: pc.localDescription ? pc.localDescription.sdp : offer.sdp, ice: pendingIce.slice() };
+        const usingTurn = iceServers.some(s => String(s.urls || '').startsWith('turn'));
+        return {
+          sdp: pc.localDescription ? pc.localDescription.sdp : offer.sdp,
+          ice: pendingIce.slice(),
+          hasTurn: usingTurn
+        };
       } catch (_) {
         this.closeCallPeer();
         return null;
@@ -317,31 +344,40 @@
         return false;
       }
     },
-    async answerIncomingCall(offerSdp, callerIceList, onIce, onConnected) {
+    async answerIncomingCall(offerSdp, callerIceList, onIce, onStateChange) {
       this.closeCallPeer();
       const gathered = [];
       let flushIce = true;
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        pc = createPeer((cand) => {
-          if (flushIce) {
-            gathered.push(cand);
-          } else if (onIce) {
-            onIce(cand);
-          }
-        }, onConnected);
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        const iceServers = await loadIceServers();
+        pc = createPeer(iceServers, (cand) => {
+          if (flushIce) gathered.push(cand);
+          else if (onIce) onIce(cand);
+        }, onStateChange);
         if (!pc) return null;
-        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+        localStream.getAudioTracks().forEach(t => {
+          t.enabled = true;
+          pc.addTrack(t, localStream);
+        });
         await pc.setRemoteDescription({ type: 'offer', sdp: offerSdp });
+        pc.getTransceivers().forEach(tr => { tr.direction = 'sendrecv'; });
         for (const c of (callerIceList || [])) {
           try { await pc.addIceCandidate(c); } catch (_) {}
         }
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        await waitForIceWindow(pc, 650);
+        await waitForIceWindow(pc, 750);
         flushIce = false;
-        return { sdp: pc.localDescription ? pc.localDescription.sdp : answer.sdp, ice: gathered };
+        const usingTurn = iceServers.some(s => String(s.urls || '').startsWith('turn'));
+        return {
+          sdp: pc.localDescription ? pc.localDescription.sdp : answer.sdp,
+          ice: gathered,
+          hasTurn: usingTurn
+        };
       } catch (_) {
         this.closeCallPeer();
         return null;
@@ -360,7 +396,8 @@
     },
     closeCallPeer() {
       this.stopRingback();
-      this.stopGreeting();
+      this.stopClip();
+      clipMuted = false;
       if (pc) {
         try { pc.close(); } catch (_) {}
         pc = null;
@@ -370,9 +407,11 @@
         localStream = null;
       }
       if (remoteAudioEl) {
-        try { remoteAudioEl.srcObject = null; } catch (_) {}
+        try {
+          remoteAudioEl.srcObject = null;
+          remoteAudioEl.muted = false;
+        } catch (_) {}
       }
-      pendingIce = [];
     }
   };
 })();

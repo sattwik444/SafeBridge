@@ -82,9 +82,40 @@ async def api_post_location(req: Request):
     return storage.upsert_location(payload)
 
 
+@app.get("/api/rtc-config")
+def api_rtc_config():
+    servers = [
+        {"urls": "stun:stun.l.google.com:19302"},
+        {"urls": "stun:stun1.l.google.com:19302"},
+        {"urls": "stun:stun.cloudflare.com:3478"},
+    ]
+    turn_url = os.environ.get("TURN_URL", "").strip()
+    turn_user = os.environ.get("TURN_USERNAME", "").strip()
+    turn_cred = os.environ.get("TURN_CREDENTIAL", "").strip()
+    if turn_url:
+        entry = {"urls": [u.strip() for u in turn_url.split(",") if u.strip()]}
+        if turn_user:
+            entry["username"] = turn_user
+        if turn_cred:
+            entry["credential"] = turn_cred
+        servers.append(entry)
+    return {"iceServers": servers, "turnConfigured": bool(turn_url)}
+
+
+@app.get("/api/responders")
+def api_get_responders():
+    return storage.list_responders()
+
+
+@app.post("/api/responders")
+async def api_post_responder(req: Request):
+    payload = await req.json()
+    return storage.upsert_responder(payload)
+
+
 @app.get("/api/calls")
-def api_get_calls(id: str | None = None):
-    return storage.get_call(id)
+def api_get_calls(id: str | None = None, direction: str | None = None):
+    return storage.get_call(id, direction)
 
 
 @app.post("/api/calls")

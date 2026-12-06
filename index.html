@@ -36,7 +36,8 @@
         <div class="presenter-label">Display Mode</div>
         <div class="presenter-btn-group">
           <button type="button" class="p-btn p-btn-primary" id="view-single-btn" data-action="view-single">Single Phone</button>
-          <button type="button" class="p-btn" id="view-dual-btn" data-action="view-dual">Dual View (Live)</button>
+          <button type="button" class="p-btn" id="view-dual-btn" data-action="view-dual">Dual View</button>
+          <button type="button" class="p-btn" id="view-pc-btn" data-action="view-pc" style="grid-column:1 / -1;">Manager Portal (PC)</button>
         </div>
       </div>
 
@@ -46,7 +47,7 @@
           <button type="button" class="p-btn" data-action="mode-phone">Phone Home</button>
           <button type="button" class="p-btn" data-action="mode-seeker">User Interface</button>
           <button type="button" class="p-btn" data-action="mode-child">Child Flow</button>
-          <button type="button" class="p-btn" data-action="mode-responder">Manager Interface</button>
+          <button type="button" class="p-btn" data-action="mode-responder">Responder Mobile</button>
         </div>
       </div>
 
@@ -118,6 +119,9 @@
 
       <!-- Dual-Screen Live Demo inside main stage (keeps left Demo Controls visible) -->
       <div id="dual-phones-stage" class="dual-phones-stage" hidden></div>
+
+      <!-- Full-Width Desktop Manager Command Portal (PC) -->
+      <div id="pc-portal-stage" class="pc-portal-stage" hidden></div>
 
       <button type="button" id="restore-presenter-btn" class="restore-presenter-btn" hidden data-action="toggle-clean-frame">
         Show Demo Controls

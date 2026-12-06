@@ -30,26 +30,51 @@
       };
 
       const incCall = state.responder.incomingCall;
-      const showIncoming = incCall && (incCall.status === 'ringing' || (incCall.status === 'accepted' && state.responder.activeCallId === incCall.id));
+      const unitId = state.responder.activeUnitId || 'R1';
+      const responders = state.responder.responders || [];
+      const showIncoming = incCall && (
+        incCall.status === 'ringing' ||
+        (incCall.status === 'accepted' && state.responder.activeCallId === incCall.id)
+      );
+      const missedCalls = state.responder.missedCalls || [];
       const liveSosCase = cases.find(c => c.liveLocation && c.liveLocation.lat != null);
       const MapLib = window.SafeBridgeMap;
       const distTxt = (liveSosCase && MapLib && state.responder.myLat != null)
         ? MapLib.formatDistance(liveSosCase.liveLocation.lat, liveSosCase.liveLocation.lng, state.responder.myLat, state.responder.myLng)
         : null;
+      const routedToMe = incCall && incCall.targetResponderId === unitId;
 
       return `
         <div class="screen-scroll responder-scroll">
+          <div class="card" style="padding:10px 12px;background:#F8FAFC;border-color:#CBD5E1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12.5px;color:#0F172A;">Field Responder Unit</strong>
+              <button type="button" class="btn btn-ghost btn-sm" style="min-height:26px;font-size:11.5px;" data-action="resp-sync-unit-gps">Update Unit GPS</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${(responders.length ? responders : [
+                { id: 'R1', name: 'Thakurpukur Unit' },
+                { id: 'R2', name: 'Silpara Unit' }
+              ]).map(r => `
+                <button type="button" class="choice-chip ${unitId === r.id ? 'selected' : ''}" data-action="set-responder-unit" data-rid="${esc(r.id)}">
+                  ${esc(r.id)}: ${esc(r.zone ? r.zone.replace(', Kolkata', '') : r.name)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
           ${showIncoming ? `
             <div class="incoming-call-card ${incCall.status === 'accepted' ? 'live' : ''}">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 <div style="display:flex;align-items:center;gap:8px;">
                   <span class="pulse-dot ${incCall.status === 'ringing' ? 'urgent' : ''}" style="${incCall.status === 'accepted' ? 'background:#16A34A;' : ''}"></span>
-                  <strong>${incCall.status === 'ringing' ? 'Incoming Child Voice Call' : 'Live Voice Call Connected'}</strong>
+                  <strong>${incCall.status === 'ringing' ? (routedToMe ? 'Incoming Nearest Call (Your Unit)' : `Call Ringing (${incCall.targetResponderId})`) : 'Live Voice Call Connected'}</strong>
                 </div>
                 <span class="badge ${incCall.status === 'ringing' ? 'badge-urgent' : 'badge-sage'}">${esc(incCall.caseId)}</span>
               </div>
-              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;">
-                ${esc(incCall.callerLabel || 'Child (3–7 years)')} · Tap Accept to talk live via microphone.
+              <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px;">
+                ${esc(incCall.callerLabel || 'Child (3–7 years)')}
+                ${incCall.escalated ? ' · <strong>Escalated to Backup Unit</strong>' : ' · Nearest responder route'}
               </div>
               <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
                 ${incCall.status === 'ringing' ? `
@@ -59,6 +84,15 @@
                   <button type="button" class="btn btn-secondary btn-sm" data-action="resp-toggle-call-mute">${state.responder.callMuted ? 'Unmute Mic' : 'Mute Mic'}</button>
                   <button type="button" class="btn btn-primary btn-sm" style="background:#B91C1C;border-color:#B91C1C;" data-action="resp-end-call" data-id="${esc(incCall.id)}">End Call</button>
                 `}
+              </div>
+            </div>
+          ` : ''}
+
+          ${missedCalls.length ? `
+            <div class="card card-tint-amber" style="padding:10px 12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:13.5px;color:#92400E;">Missed Call (${esc(missedCalls[0].caseId)}) · SMS Sent</strong>
+                <button type="button" class="btn btn-primary btn-sm" data-action="pc-callback-victim" data-case-id="${esc(missedCalls[0].caseId)}" data-call-id="${esc(missedCalls[0].id)}">Call Back Victim</button>
               </div>
             </div>
           ` : ''}
@@ -385,6 +419,183 @@
 
           <div class="card card-tint-teal" style="font-size:12.5px;">
             <strong>Zero Device Footprint:</strong> Case records are stored only here in the Manager interface—never shown on the user's SafeBridge app.
+          </div>
+        </div>
+      `;
+    },
+
+    renderPcPortal(state) {
+      const cases = state.responder.cases || [];
+      const responders = state.responder.responders || [];
+      const missedCalls = state.responder.missedCalls || [];
+      const smsAlerts = state.responder.smsAlerts || [];
+      const incCall = state.responder.incomingCall;
+      const MapLib = window.SafeBridgeMap;
+      const selCase = cases.find(c => c.id === state.responder.selectedCaseId) || cases[0];
+
+      return `
+        <div class="pc-portal">
+          <div class="pc-topbar">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge badge-amber">Government Command Portal (PC)</span>
+                <span class="badge badge-teal">Kolkata South Cluster: Thakurpukur &amp; Silpara</span>
+              </div>
+              <h1 style="margin:6px 0 0;font-family:var(--font-display);font-size:22px;color:#0F172A;">
+                SafeBridge Central Response Dashboard
+              </h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="reset-demo">Reset Live Data</button>
+              <button type="button" class="btn btn-primary btn-sm" data-action="view-single">Back to Phone</button>
+            </div>
+          </div>
+
+          <div class="pc-kpi-strip">
+            <div class="pc-kpi-box">
+              <div class="pc-kpi-num">${cases.length}</div>
+              <div class="pc-kpi-lbl">Live Cases</div>
+            </div>
+            <div class="pc-kpi-box urgent">
+              <div class="pc-kpi-num">${cases.filter(c => c.priority === 'Immediate').length}</div>
+              <div class="pc-kpi-lbl">Immediate SOS</div>
+            </div>
+            <div class="pc-kpi-box amber">
+              <div class="pc-kpi-num">${missedCalls.length}</div>
+              <div class="pc-kpi-lbl">Missed Calls</div>
+            </div>
+            <div class="pc-kpi-box teal">
+              <div class="pc-kpi-num">${smsAlerts.length}</div>
+              <div class="pc-kpi-lbl">SMS Alerts Sent</div>
+            </div>
+            <div class="pc-kpi-box">
+              <div class="pc-kpi-num">${responders.filter(r => r.available).length}/${responders.length}</div>
+              <div class="pc-kpi-lbl">Responders Online</div>
+            </div>
+          </div>
+
+          <div class="pc-grid">
+            <div class="pc-col">
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h2 class="section-title">Live Kolkata Command Map (Victim + Thakurpukur &amp; Silpara Units)</h2>
+                  <span class="badge badge-teal">Auto-Routing Active</span>
+                </div>
+                <div id="pc-command-map" class="pc-map-box"></div>
+                <div style="display:flex;gap:14px;font-size:12px;color:var(--ink-secondary);margin-top:8px;flex-wrap:wrap;">
+                  <span><strong style="color:#DC2626;">● Red Pin:</strong> Victim SOS / Live Call</span>
+                  <span><strong style="color:#0F5C66;">● Teal Pin:</strong> Field Responders (Thakurpukur &amp; Silpara)</span>
+                </div>
+              </div>
+
+              ${incCall ? `
+                <div class="incoming-call-card ${incCall.status === 'accepted' ? 'live' : ''}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong>Active Voice Channel · ${esc(incCall.caseId)} (${esc(incCall.status.toUpperCase())})</strong>
+                    <span class="badge ${incCall.status === 'accepted' ? 'badge-sage' : 'badge-urgent'}">Target: ${esc(incCall.targetResponderId)}</span>
+                  </div>
+                  <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;">
+                    ${esc(incCall.callerLabel)} ${incCall.escalated ? '· Escalated from nearest unit to backup' : '· Auto-matched to nearest responder'}
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:8px;">
+                    ${incCall.status === 'ringing' ? `
+                      <button type="button" class="btn btn-primary btn-sm" style="background:#15803D;border-color:#15803D;" data-action="resp-accept-call" data-id="${esc(incCall.id)}">Answer on PC Mic</button>
+                    ` : `
+                      <button type="button" class="btn btn-secondary btn-sm" data-action="resp-toggle-call-mute">${state.responder.callMuted ? 'Unmute Mic' : 'Mute Mic'}</button>
+                      <button type="button" class="btn btn-primary btn-sm" style="background:#B91C1C;border-color:#B91C1C;" data-action="resp-end-call" data-id="${esc(incCall.id)}">End Call</button>
+                    `}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="card">
+                <h2 class="section-title" style="margin-bottom:8px;">Field Responders (Location-Aware Units)</h2>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  ${responders.map(r => {
+                    const activeDist = (incCall && incCall.callerLat != null && MapLib)
+                      ? MapLib.formatDistance(incCall.callerLat, incCall.callerLng, r.lat, r.lng)
+                      : null;
+                    return `
+                      <div class="pc-resp-row">
+                        <div>
+                          <strong style="font-size:14px;">${esc(r.id)} · ${esc(r.name)}</strong>
+                          <div class="muted-text">${esc(r.zone)} · ${MapLib ? esc(MapLib.formatCoords(r.lat, r.lng)) : ''}${activeDist ? ` · <strong>${esc(activeDist)}</strong>` : ''}</div>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="pc-toggle-resp-avail" data-rid="${esc(r.id)}" data-avail="${r.available ? '1' : '0'}">
+                          ${r.available ? 'Available ●' : 'Busy ○'}
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="pc-col">
+              <div class="card" style="border:2px solid #FDE68A;background:#FFFDF5;">
+                <h2 class="section-title" style="margin-bottom:8px;color:#92400E;">Missed Calls &amp; Callback Dispatch</h2>
+                ${missedCalls.length ? `
+                  <div style="display:flex;flex-direction:column;gap:8px;">
+                    ${missedCalls.map(mc => `
+                      <div class="pc-missed-row">
+                        <div>
+                          <strong style="font-size:14px;">${esc(mc.caseId)} · ${esc(mc.callerLabel)}</strong>
+                          <div class="muted-text">Target tried: ${esc(mc.targetResponderId)} · ${mc.smsSent ? 'SMS alert sent' : 'Missed'}</div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" data-action="pc-callback-victim" data-case-id="${esc(mc.caseId)}" data-call-id="${esc(mc.id)}">
+                          Call Back Victim
+                        </button>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <p class="muted-text">No missed calls right now. Unanswered 3–7 child calls automatically appear here after 3.mp4 + SMS.</p>
+                `}
+              </div>
+
+              <div class="card">
+                <h2 class="section-title" style="margin-bottom:8px;">All Cases &amp; Manual Assignment</h2>
+                <div style="display:flex;flex-direction:column;gap:8px;max-height:290px;overflow-y:auto;">
+                  ${cases.map(c => `
+                    <div class="pc-case-row ${selCase && selCase.id === c.id ? 'selected' : ''}">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <strong style="font-size:14px;">${esc(c.id)} · ${esc(c.personName || c.personType)}</strong>
+                        <span class="badge ${c.priority === 'Immediate' ? 'badge-urgent' : 'badge-amber'}">${esc(c.priority)}</span>
+                      </div>
+                      <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">
+                        ${esc(c.category)} · <strong>${esc(c.status)}</strong>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                        <span class="muted-text">Unit: ${esc(c.responder)}</span>
+                        <div style="display:flex;gap:4px;">
+                          ${responders.map(r => `
+                            <button type="button" class="choice-chip" style="padding:3px 8px;font-size:11px;" data-action="pc-assign-resp" data-case-id="${esc(c.id)}" data-name="${esc(r.name)}">
+                              Assign ${esc(r.id)}
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="card">
+                <h2 class="section-title" style="margin-bottom:8px;">Automated SMS Dispatch Log (Simulated)</h2>
+                ${smsAlerts.length ? `
+                  <div style="display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;">
+                    ${smsAlerts.map(s => `
+                      <div style="font-size:12px;padding:7px 9px;background:#F8FAFC;border:1px solid var(--border-soft);border-radius:10px;">
+                        <div><strong>To:</strong> ${esc(s.recipient)} · <span class="muted-text">${esc(s.time)}</span></div>
+                        <div style="color:var(--ink-secondary);margin-top:2px;">${esc(s.message)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <p class="muted-text">No SMS alerts sent yet.</p>
+                `}
+              </div>
+            </div>
           </div>
         </div>
       `;

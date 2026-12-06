@@ -15,9 +15,28 @@
   }
 
   window.SafeBridgeScreensChildAndAccount = {
-    renderChildFlow() {
+    renderChildFlow(state) {
+      const cb = state && state.victimIncomingCallback;
       return `
         <div class="screen-scroll child-scroll" style="justify-content:center;gap:14px;">
+          ${cb && cb.status === 'ringing' ? `
+            <div class="incoming-call-card" style="text-align:left;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="pulse-dot urgent"></span>
+                  <strong>SafeBridge Helper Calling Back</strong>
+                </div>
+                <span class="badge badge-urgent">${esc(cb.caseId)}</span>
+              </div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px;">
+                A helper from SafeBridge is calling you back right now.
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <button type="button" class="btn btn-primary btn-sm" style="background:#15803D;border-color:#15803D;" data-action="victim-answer-callback" data-id="${esc(cb.id)}">Answer Voice Call</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="victim-decline-callback" data-id="${esc(cb.id)}">Decline</button>
+              </div>
+            </div>
+          ` : ''}
           <div style="text-align:center;">
             <span class="badge" style="background:#FFFFFF;color:#235789;border:1px solid #C8DDF0;font-size:13px;padding:5px 14px;">
               Safe Helper
@@ -96,18 +115,26 @@
       const cc = state.childCall || {};
       const isConnecting = cc.status === 'connecting';
       const isLive = cc.status === 'connected-live';
+      const isMissed = cc.status === 'missed';
       const mins = String(Math.floor((cc.seconds || 0) / 60)).padStart(2, '0');
       const secs = String((cc.seconds || 0) % 60).padStart(2, '0');
+      const cb = state && state.victimIncomingCallback;
 
       return `
         <div class="child-call-shell">
           <div class="call-top-pill">
-            <span class="pulse-dot ${isConnecting ? 'urgent' : ''}" style="${!isConnecting ? 'background:#22C55E;' : ''}"></span>
-            <span>${isConnecting ? 'Connecting…' : (isLive ? 'Live Voice Connected' : 'SafeBridge Helper Connected')}</span>
+            <span class="pulse-dot ${isConnecting || isMissed ? 'urgent' : ''}" style="${isLive ? 'background:#22C55E;' : ''}"></span>
+            <span>
+              ${isLive
+                ? 'Live 2-Way Voice Connected'
+                : isMissed
+                ? 'No Responder Available · SMS Sent'
+                : (cc.targetUnit ? `Ringing Unit ${cc.targetUnit}…` : 'Connecting…')}
+            </span>
           </div>
 
           <div class="call-center-stage">
-            <div class="call-avatar-ring ${isConnecting ? 'ringing' : 'connected'}">
+            <div class="call-avatar-ring ${isConnecting ? 'ringing' : (isLive ? 'connected' : '')}">
               <div class="call-avatar-core">
                 <svg width="64" height="64" viewBox="0 0 80 80" aria-hidden="true">
                   <circle cx="40" cy="40" r="36" fill="#E6F4EC"/>
@@ -123,27 +150,33 @@
 
             <h1 class="call-agent-name">SafeBridge Helper</h1>
             <p class="call-status-sub">
-              ${isConnecting
-                ? 'Connecting you gently to someone who will listen…'
-                : (isLive
-                    ? 'You are talking live with a SafeBridge helper.'
-                    : 'You are not in trouble. Listen and speak whenever you feel ready.')}
+              ${isLive
+                ? 'You are connected live. Speak freely — we can hear you.'
+                : isMissed
+                ? 'All responders were busy. An urgent SMS alert was sent to the Manager Portal so a helper can call you back.'
+                : (cc.stageText || 'Connecting you with our nearest responder unit…')}
             </p>
 
-            ${!isConnecting ? `
+            ${isLive ? `
               <div class="call-timer">${mins}:${secs}</div>
               <div class="call-wave" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span>
               </div>
-            ` : `
-              <button type="button" class="btn btn-ghost btn-sm" style="margin-top:4px;font-size:12.5px;color:#235789;" data-action="call-connect-sim">
-                Connect helper audio now
-              </button>
-            `}
+            ` : ''}
 
-            ${cc.greetingNote ? `
-              <div style="font-size:11.5px;color:#475569;background:rgba(255,255,255,0.75);padding:6px 12px;border-radius:999px;margin-top:4px;">
-                ${esc(cc.greetingNote)}
+            ${isMissed ? `
+              <div class="card card-tint-amber" style="margin-top:6px;padding:10px 14px;font-size:12.5px;max-width:290px;">
+                <strong>Missed Call Logged (${esc(cc.caseId || '')}):</strong> Automated SMS sent to SafeBridge Manager Portal. Stay near your phone if a helper calls back.
+              </div>
+            ` : ''}
+
+            ${cb && cb.status === 'ringing' ? `
+              <div class="incoming-call-card" style="width:100%;max-width:300px;text-align:left;margin-top:6px;">
+                <strong>Helper Calling Back!</strong>
+                <div style="display:flex;gap:8px;margin-top:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" style="background:#15803D;border-color:#15803D;" data-action="victim-answer-callback" data-id="${esc(cb.id)}">Answer Now</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="victim-decline-callback" data-id="${esc(cb.id)}">Decline</button>
+                </div>
               </div>
             ` : ''}
           </div>

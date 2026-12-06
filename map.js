@@ -168,6 +168,59 @@
       } else if (pts.length === 1) {
         inst.map.setView(pts[0], 15, { animate: false });
       }
+    },
+
+    renderCommandMap(containerId, responders, cases, activeCall) {
+      const centerLat = 22.4735;
+      const centerLng = 88.3112;
+      const inst = ensureMap(containerId, centerLat, centerLng, 14);
+      if (!inst) return;
+      clearLayers(inst);
+
+      const pts = [];
+      (responders || []).forEach(r => {
+        if (r.lat == null || r.lng == null) return;
+        const isTarget = activeCall && activeCall.targetResponderId === r.id;
+        const pin = window.L.marker([r.lat, r.lng], { icon: makePinIcon('manager') })
+          .bindPopup(`<strong>${r.name}</strong><br/>${r.zone}${isTarget ? ' · <b>Routing Target</b>' : ''}`)
+          .addTo(inst.map);
+        inst.markers.push(pin);
+        pts.push([r.lat, r.lng]);
+      });
+
+      (cases || []).forEach(c => {
+        if (!c.liveLocation || c.liveLocation.lat == null) return;
+        const pin = window.L.marker([c.liveLocation.lat, c.liveLocation.lng], { icon: makePinIcon('sos') })
+          .bindPopup(`<strong>${c.id} · ${c.category}</strong><br/>${formatCoords(c.liveLocation.lat, c.liveLocation.lng)}`)
+          .addTo(inst.map);
+        inst.markers.push(pin);
+        pts.push([c.liveLocation.lat, c.liveLocation.lng]);
+      });
+
+      if (activeCall && activeCall.callerLat != null && activeCall.callerLng != null) {
+        const callerPt = [activeCall.callerLat, activeCall.callerLng];
+        const pin = window.L.marker(callerPt, { icon: makePinIcon('sos') })
+          .bindPopup(`<strong>Voice Call ${activeCall.caseId}</strong><br/>${activeCall.status}`)
+          .addTo(inst.map);
+        inst.markers.push(pin);
+        pts.push(callerPt);
+
+        const targetResp = (responders || []).find(r => r.id === activeCall.targetResponderId);
+        if (targetResp) {
+          inst.line = window.L.polyline([callerPt, [targetResp.lat, targetResp.lng]], {
+            color: '#DC2626',
+            weight: 3,
+            opacity: 0.82,
+            dashArray: '6, 6'
+          }).addTo(inst.map);
+        }
+      }
+
+      if (pts.length > 1) {
+        inst.map.fitBounds(window.L.latLngBounds(pts), { padding: [36, 36], maxZoom: 15, animate: false });
+      } else if (pts.length === 1) {
+        inst.map.setView(pts[0], 14, { animate: false });
+      }
     }
   };
 })();
