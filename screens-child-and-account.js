@@ -183,62 +183,98 @@
 
     renderChildEmergency(state) {
       const ch = state.child;
+      const status = ch.gpsStatus || 'fetching';
+      const MapLib = window.SafeBridgeMap;
+      const lat = ch.lat != null ? ch.lat : (MapLib ? MapLib.KOLKATA.lat : 22.5726);
+      const lng = ch.lng != null ? ch.lng : (MapLib ? MapLib.KOLKATA.lng : 88.3639);
+      const coordsText = MapLib ? MapLib.formatCoords(lat, lng) : `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`;
+
+      const statusLabel =
+        status === 'live'
+          ? `Live GPS Tracking Active${ch.accuracy ? ` (±${Math.round(ch.accuracy)}m)` : ''}`
+          : status === 'fallback'
+          ? 'Kolkata Map (Enable GPS for your exact pin)'
+          : 'Fetching your live location…';
+
+      const sosOptions = [
+        {
+          id: 'Someone is chasing me',
+          title: 'Someone is chasing me',
+          sub: 'Immediate danger · Send live location now',
+          tone: 'urgent'
+        },
+        {
+          id: "I'm lost",
+          title: "I'm lost",
+          sub: 'Need safe pickup & live tracking',
+          tone: 'amber'
+        },
+        {
+          id: "I'm being kidnapped",
+          title: "I'm being kidnapped",
+          sub: 'Critical SOS · Silent continuous tracking',
+          tone: 'critical'
+        },
+        {
+          id: 'I need an ambulance',
+          title: 'I need an ambulance',
+          sub: 'Urgent medical emergency at my location',
+          tone: 'medical'
+        }
+      ];
+
       return `
-        <div class="screen-scroll child-scroll">
-          <div class="child-hero-banner" style="text-align:left;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-              <span class="badge" style="background:#fff;color:var(--child-blue);border:1px solid #C6E0F4;">Safe Helper</span>
-            </div>
-            <h1 class="screen-title" style="margin-top:10px;color:#15364F;">You're asking for help</h1>
-            <p class="body-text" style="color:#2B506B;margin-top:6px;font-size:16px;">
-              We will help connect you to someone who can help keep you safe.
-            </p>
+        <div class="screen-scroll child-scroll sos-tracker-shell">
+          <div class="sos-gps-bar ${status === 'live' ? 'live' : (status === 'fallback' ? 'fallback' : 'fetching')}" id="sos-gps-badge">
+            <span class="pulse-dot ${status === 'live' ? '' : 'urgent'}" style="${status === 'live' ? 'background:#16A34A;' : ''}"></span>
+            <span>${esc(statusLabel)}</span>
           </div>
 
-          <div class="card" style="border:2px solid #D3E4F2;border-radius:20px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <div style="display:flex;align-items:center;gap:8px;font-weight:700;color:${ch.locationAvailable ? 'var(--sage-safe)' : 'var(--child-blue)'};">
+          <div class="sos-map-card">
+            <div id="user-sos-map" class="sos-map-box"></div>
+            <div class="sos-coords-bar">
+              <span style="display:inline-flex;align-items:center;gap:6px;">
                 ${I.map}
-                <span>${ch.locationAvailable ? 'Location available' : 'We can help you explain where you are.'}</span>
-              </div>
-              <button type="button" class="btn btn-secondary btn-sm" data-action="child-toggle-location">
-                ${ch.locationAvailable ? 'Test no GPS' : 'Use location'}
-              </button>
+                <strong id="sos-coords-txt">${esc(coordsText)}</strong>
+              </span>
+              <span class="sos-live-tag">${status === 'live' ? 'LIVE GPS' : (status === 'fallback' ? 'KOLKATA DEMO' : 'LOCATING')}</span>
             </div>
-
-            ${!ch.locationAvailable ? `
-              <div style="margin-top:12px;">
-                <div class="muted-text" style="margin-bottom:8px;">Pick what is near you (optional):</div>
-                <div class="chip-row">
-                  ${['At home', 'At school', 'On the street', 'In a shop', "I don't know"].map(p => `
-                    <button type="button" class="choice-chip ${ch.placeHint === p ? 'selected' : ''}" data-action="child-pick-place" data-place="${esc(p)}">${esc(p)}</button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
           </div>
 
-          ${ch.connected ? `
-            <div class="card card-tint-sage" style="border-width:2px;border-radius:20px;">
-              <div class="badge badge-sage" style="margin-bottom:6px;">Prototype Connection Active</div>
-              <strong style="font-size:17px;display:block;">Child Protection Support — Prototype</strong>
-              <p class="body-text" style="font-size:14.5px;margin-top:4px;">
-                A kind helper knows you asked for support (Ref: ${esc(state.emergency.refId)}). Stay somewhere safe if you can.
-              </p>
-              <div style="font-size:12px;color:var(--ink-muted);margin-top:6px;">
-                Prototype simulation notice: Real deployment connects to verified child-protection services; no external agency is called here.
+          ${ch.sosSent ? `
+            <div class="sos-sent-banner">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <strong style="font-size:15.5px;color:#991B1B;">SOS Sent to Response Center</strong>
+                <span class="badge badge-urgent">${esc(ch.sosCaseId || state.emergency.refId)}</span>
+              </div>
+              <div style="font-size:13px;color:#7F1D1D;margin-top:4px;">
+                Alert: <strong>${esc(ch.sosType)}</strong> · Your live location is streaming automatically. Stay quiet and safe.
               </div>
             </div>
-          ` : ''}
+          ` : `
+            <div style="font-size:13.5px;font-weight:700;color:#15364F;margin-top:2px;">
+              Tap what you need — SOS goes straight to SafeBridge Response Center:
+            </div>
+          `}
 
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <button type="button" class="btn btn-primary" style="min-height:58px;font-size:18px;background:var(--child-blue);" data-action="child-get-help">
-              Get help
-            </button>
-            <button type="button" class="btn btn-secondary" style="min-height:54px;font-size:17px;border-color:#B6D1E6;" data-nav="responder-chat">
-              Talk to someone
-            </button>
-            <button type="button" class="btn btn-ghost" data-action="go-back">Go back</button>
+          <div class="sos-grid" role="group" aria-label="Silent SOS options">
+            ${sosOptions.map(opt => {
+              const selected = ch.sosSent && ch.sosType === opt.id;
+              return `
+                <button
+                  type="button"
+                  class="sos-card sos-tone-${opt.tone} ${selected ? 'selected' : ''}"
+                  data-action="child-send-sos"
+                  data-sos="${esc(opt.id)}"
+                >
+                  <div class="sos-card-main">
+                    <span class="sos-card-title">${esc(opt.title)}</span>
+                    <span class="sos-card-sub">${esc(opt.sub)}</span>
+                  </div>
+                  <span class="sos-pill">${selected ? 'SENT' : 'SOS'}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
       `;

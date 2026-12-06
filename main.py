@@ -71,6 +71,17 @@ def api_get_people():
     return {"people": data["people"]}
 
 
+@app.get("/api/locations")
+def api_get_locations():
+    return storage.list_locations()
+
+
+@app.post("/api/locations")
+async def api_post_location(req: Request):
+    payload = await req.json()
+    return storage.upsert_location(payload)
+
+
 @app.get("/api/calls")
 def api_get_calls(id: str | None = None):
     return storage.get_call(id)

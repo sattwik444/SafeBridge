@@ -31,6 +31,11 @@
 
       const incCall = state.responder.incomingCall;
       const showIncoming = incCall && (incCall.status === 'ringing' || (incCall.status === 'accepted' && state.responder.activeCallId === incCall.id));
+      const liveSosCase = cases.find(c => c.liveLocation && c.liveLocation.lat != null);
+      const MapLib = window.SafeBridgeMap;
+      const distTxt = (liveSosCase && MapLib && state.responder.myLat != null)
+        ? MapLib.formatDistance(liveSosCase.liveLocation.lat, liveSosCase.liveLocation.lng, state.responder.myLat, state.responder.myLng)
+        : null;
 
       return `
         <div class="screen-scroll responder-scroll">
@@ -54,6 +59,28 @@
                   <button type="button" class="btn btn-secondary btn-sm" data-action="resp-toggle-call-mute">${state.responder.callMuted ? 'Unmute Mic' : 'Mute Mic'}</button>
                   <button type="button" class="btn btn-primary btn-sm" style="background:#B91C1C;border-color:#B91C1C;" data-action="resp-end-call" data-id="${esc(incCall.id)}">End Call</button>
                 `}
+              </div>
+            </div>
+          ` : ''}
+
+          ${liveSosCase ? `
+            <div class="mgr-map-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div style="display:flex;align-items:center;gap:7px;">
+                  <span class="pulse-dot urgent"></span>
+                  <strong style="font-size:14.5px;color:#991B1B;">Live SOS Location · ${esc(liveSosCase.id)}</strong>
+                </div>
+                <span class="badge badge-urgent">${esc(distTxt || 'Live Pin')}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink-secondary);margin:3px 0 8px;">
+                <strong>${esc(liveSosCase.liveLocation.sosType || liveSosCase.category)}</strong>
+                ${MapLib ? ` · ${esc(MapLib.formatCoords(liveSosCase.liveLocation.lat, liveSosCase.liveLocation.lng))}` : ''}
+                ${state.responder.myLat != null ? ' · Showing both Caller (red) &amp; Your pin (teal)' : ' · Allow browser location to see distance from you'}
+              </div>
+              <div id="mgr-live-map" class="sos-map-box mgr-map"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="resp-open-case" data-id="${esc(liveSosCase.id)}">Open SOS Case</button>
+                <a class="btn btn-ghost btn-sm" href="https://maps.google.com/?q=${liveSosCase.liveLocation.lat},${liveSosCase.liveLocation.lng}" target="_blank" rel="noopener">Open in Maps ↗</a>
               </div>
             </div>
           ` : ''}
@@ -167,6 +194,22 @@
           <div class="card card-tint-amber" style="font-size:13.5px;">
             <strong>Safe Contact Rule:</strong> ${esc(c.commPreference)}
           </div>
+
+          ${c.liveLocation ? `
+            <div class="mgr-map-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                <strong style="font-size:14px;color:#991B1B;">Live Tracked Location</strong>
+                <span class="badge badge-urgent">
+                  ${esc((window.SafeBridgeMap && state.responder.myLat != null && window.SafeBridgeMap.formatDistance(c.liveLocation.lat, c.liveLocation.lng, state.responder.myLat, state.responder.myLng)) || 'Live GPS')}
+                </span>
+              </div>
+              <div id="mgr-case-map" class="sos-map-box mgr-map"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--ink-secondary);">
+                <span>${esc(window.SafeBridgeMap ? window.SafeBridgeMap.formatCoords(c.liveLocation.lat, c.liveLocation.lng) : c.locationStatus)}</span>
+                <a href="https://maps.google.com/?q=${c.liveLocation.lat},${c.liveLocation.lng}" target="_blank" rel="noopener" style="color:var(--teal-primary);font-weight:700;">Directions ↗</a>
+              </div>
+            </div>
+          ` : ''}
 
           <div class="card">
             <h2 class="section-title" style="margin-bottom:10px;">Case Timeline</h2>

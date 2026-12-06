@@ -20,6 +20,10 @@
   let emergencyTimer = null;
   let callFallbackTimer = null;
   let callPollTimer = null;
+  let userGeoWatchId = null;
+  let userGeoFallbackTimer = null;
+  let mgrGeoWatchId = null;
+  let lastLocPushAt = 0;
   let knownRemoteIceCount = 0;
   let knownCallerIceCount = 0;
   let lastSyncSnapshot = '';
@@ -88,7 +92,7 @@
     }
   }
 
-  async function submitLiveCaseToServer({ id, category, priority = 'Immediate', status = 'Awaiting response', isActiveEmergency = true }) {
+  async function submitLiveCaseToServer({ id, category, priority = 'Immediate', status = 'Awaiting response', isActiveEmergency = true, lat = null, lng = null, accuracy = null, locationSource = 'gps', sosType = '', locationLabel = '' }) {
     const st = Store.state;
     const personId = st.user.loggedIn ? 'USR-2041' : 'USR-GUEST';
     const personName = st.user.loggedIn ? (st.user.name || 'Maya Sharma') : 'Anonymous Caller';
@@ -96,6 +100,10 @@
     const commPref = st.communication.cannotReceive
       ? 'I cannot safely receive messages'
       : `Channels: ${st.communication.methods.join(', ') || 'app'} · ${st.communication.safeTime}`;
+
+    const locText = locationLabel || (lat != null && lng != null && window.SafeBridgeMap
+      ? `${window.SafeBridgeMap.formatCoords(lat, lng)} (${locationSource === 'live' ? 'Live GPS' : 'Kolkata Demo'})`
+      : (st.emergency.locationAvailable ? 'Location available (Simulated)' : 'Location not shared'));
 
     const payload = {
       id,
@@ -106,8 +114,15 @@
       priority,
       status,
       isActiveEmergency,
-      locationStatus: st.emergency.locationAvailable ? 'Location available (Simulated)' : 'Location not shared',
-      commPreference: commPref
+      locationStatus: locText,
+      locationHint: locText,
+      commPreference: commPref,
+      lat,
+      lng,
+      accuracy,
+      locationSource,
+      sosType: sosType || category,
+      locationLabel: locText
     };
 
     const res = await apiJson('/api/cases', { method: 'POST', body: JSON.stringify(payload) });
@@ -342,6 +357,151 @@
     });
     await syncFromServer(true);
     toast(answerSdp ? 'Live microphone voice connected' : 'Accepted call (audio greeting mode)');
+  }
+
+  function pushSosLocationUpdate() {
+    const st = Store.state;
+    const ch = st.child;
+    if (!ch.sosSent || !ch.sosCaseId || ch.lat == null || ch.lng == null || !HAS_HTTP) return;
+    const now = Date.now();
+    if (now - lastLocPushAt < 2500) return;
+    lastLocPushAt = now;
+    const coordsLabel = window.SafeBridgeMap
+      ? `${window.SafeBridgeMap.formatCoords(ch.lat, ch.lng)} (${ch.gpsStatus === 'live' ? 'Live GPS' : 'Kolkata Demo'})`
+      : `${ch.lat.toFixed(4)}, ${ch.lng.toFixed(4)}`;
+    apiJson('/api/locations', {
+      method: 'POST',
+      body: JSON.stringify({
+        caseId: ch.sosCaseId,
+        lat: ch.lat,
+        lng: ch.lng,
+        accuracy: ch.accuracy || 0,
+        label: coordsLabel,
+        sosType: ch.sosType || 'Silent SOS',
+        source: ch.gpsStatus === 'live' ? 'gps' : 'fallback'
+      })
+    });
+  }
+
+  function applyUserGpsFix(lat, lng, accuracy, source = 'live') {
+    const st = Store.state;
+    const ch = st.child;
+    const prevStatus = ch.gpsStatus;
+    ch.lat = lat;
+    ch.lng = lng;
+    ch.accuracy = accuracy;
+    ch.locationSource = source;
+    ch.gpsStatus = source === 'live' ? 'live' : 'fallback';
+    clearTimeout(userGeoFallbackTimer);
+    userGeoFallbackTimer = null;
+
+    if (st.screen === 'child-emergency') {
+      if (prevStatus !== ch.gpsStatus) {
+        render();
+      } else {
+        const txt = document.getElementById('sos-coords-txt');
+        if (txt && window.SafeBridgeMap) {
+          txt.textContent = window.SafeBridgeMap.formatCoords(lat, lng);
+        }
+        const badge = document.getElementById('sos-gps-badge');
+        if (badge && ch.gpsStatus === 'live') {
+          badge.innerHTML = `<span class="pulse-dot" style="background:#16A34A;"></span><span>Live GPS Tracking Active${accuracy ? ` (±${Math.round(accuracy)}m)` : ''}</span>`;
+        }
+        if (window.SafeBridgeMap) {
+          window.SafeBridgeMap.renderUserMap('user-sos-map', lat, lng, accuracy || 30);
+        }
+      }
+      if (ch.sosSent) pushSosLocationUpdate();
+    }
+  }
+
+  function startUserLocationWatch() {
+    stopUserLocationWatch();
+    const st = Store.state;
+    const MapLib = window.SafeBridgeMap;
+    st.child.gpsStatus = 'fetching';
+
+    // Graceful Kolkata fallback if browser GPS takes >4.5s or permission is denied
+    userGeoFallbackTimer = setTimeout(() => {
+      if (Store.state.child.gpsStatus === 'fetching') {
+        const k = MapLib ? MapLib.KOLKATA : { lat: 22.5726, lng: 88.3639 };
+        applyUserGpsFix(k.lat, k.lng, 120, 'fallback');
+      }
+    }, 4500);
+
+    if (navigator.geolocation) {
+      try {
+        userGeoWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            applyUserGpsFix(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, 'live');
+          },
+          () => {
+            if (Store.state.child.gpsStatus === 'fetching') {
+              const k = MapLib ? MapLib.KOLKATA : { lat: 22.5726, lng: 88.3639 };
+              applyUserGpsFix(k.lat, k.lng, 120, 'fallback');
+            }
+          },
+          { enableHighAccuracy: true, maximumAge: 4000, timeout: 10000 }
+        );
+      } catch (_) {}
+    } else {
+      const k = MapLib ? MapLib.KOLKATA : { lat: 22.5726, lng: 88.3639 };
+      applyUserGpsFix(k.lat, k.lng, 120, 'fallback');
+    }
+  }
+
+  function stopUserLocationWatch() {
+    clearTimeout(userGeoFallbackTimer);
+    userGeoFallbackTimer = null;
+    if (userGeoWatchId !== null && navigator.geolocation) {
+      try { navigator.geolocation.clearWatch(userGeoWatchId); } catch (_) {}
+      userGeoWatchId = null;
+    }
+  }
+
+  function startManagerLocationWatch() {
+    if (mgrGeoWatchId !== null || !navigator.geolocation) return;
+    try {
+      mgrGeoWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const st = Store.state;
+          const had = st.responder.myLat != null;
+          st.responder.myLat = pos.coords.latitude;
+          st.responder.myLng = pos.coords.longitude;
+          st.responder.myAccuracy = pos.coords.accuracy;
+          if (!had && (st.screen === 'responder-dashboard' || st.screen === 'responder-case')) {
+            render();
+          } else if (st.screen === 'responder-dashboard' || st.screen === 'responder-case') {
+            mountActiveMaps(st);
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 6000, timeout: 10000 }
+      );
+    } catch (_) {}
+  }
+
+  function mountActiveMaps(st) {
+    const MapLib = window.SafeBridgeMap;
+    if (!MapLib) return;
+    if (st.screen === 'child-emergency') {
+      const ch = st.child;
+      const lat = ch.lat != null ? ch.lat : MapLib.KOLKATA.lat;
+      const lng = ch.lng != null ? ch.lng : MapLib.KOLKATA.lng;
+      MapLib.renderUserMap('user-sos-map', lat, lng, ch.accuracy || 40);
+    } else if (st.screen === 'responder-dashboard') {
+      const sosCase = (st.responder.cases || []).find(c => c.liveLocation && c.liveLocation.lat != null);
+      if (sosCase) {
+        const mgrLoc = st.responder.myLat != null ? { lat: st.responder.myLat, lng: st.responder.myLng } : null;
+        MapLib.renderManagerMap('mgr-live-map', sosCase.liveLocation, mgrLoc);
+      }
+    } else if (st.screen === 'responder-case') {
+      const c = (st.responder.cases || []).find(x => x.id === st.responder.selectedCaseId) || st.responder.cases[0];
+      if (c && c.liveLocation) {
+        const mgrLoc = st.responder.myLat != null ? { lat: st.responder.myLat, lng: st.responder.myLng } : null;
+        MapLib.renderManagerMap('mgr-case-map', c.liveLocation, mgrLoc);
+      }
+    }
   }
 
   async function patchCaseOnServer(caseId, patch) {
@@ -592,6 +752,7 @@
       st.screen === 'age-gate' ||
       st.screen === 'child-flow' ||
       st.screen === 'child-call' ||
+      st.screen === 'child-emergency' ||
       st.screen === 'immediate-help' ||
       st.screen === 'app-lock'
     ) {
@@ -838,6 +999,10 @@
 
     renderPhoneSysNav(st);
     syncPresenterUI();
+    mountActiveMaps(st);
+    if (st.screen === 'responder-dashboard' || st.screen === 'responder-case') {
+      startManagerLocationWatch();
+    }
   }
 
   function openStoryboard() {
@@ -1010,6 +1175,7 @@
         break;
       case 'sys-home':
         if (st.childCall.active) endChildVoiceCall(null);
+        stopUserLocationWatch();
         lockSessionIfConfigured();
         navigate('phone-home', false);
         break;
@@ -1041,6 +1207,11 @@
         if (st.screen === 'phone-home') break;
         if (st.screen === 'child-call') {
           endChildVoiceCall('child-flow');
+          break;
+        }
+        if (st.screen === 'child-emergency') {
+          stopUserLocationWatch();
+          navigate('child-flow', false);
           break;
         }
         if (st.screen === 'home' && !st.user.loggedIn) {
@@ -1905,32 +2076,43 @@
       case 'child-select-choice':
         st.child.selectedChoice = actEl.getAttribute('data-choice');
         st.child.connected = false;
+        st.child.sosSent = false;
+        st.child.sosType = null;
+        st.child.sosCaseId = null;
         navigate('child-emergency');
+        startUserLocationWatch();
         break;
-      case 'child-toggle-location':
-        st.child.locationAvailable = !st.child.locationAvailable;
-        render();
-        break;
-      case 'child-pick-place':
-        st.child.placeHint = actEl.getAttribute('data-place');
-        render();
-        break;
-      case 'child-get-help': {
-        const newId = genRefId();
-        st.child.connected = true;
+      case 'child-send-sos': {
+        const sosType = actEl.getAttribute('data-sos') || 'Silent SOS';
+        const ch = st.child;
+        const MapLib = window.SafeBridgeMap;
+        const lat = ch.lat != null ? ch.lat : (MapLib ? MapLib.KOLKATA.lat : 22.5726);
+        const lng = ch.lng != null ? ch.lng : (MapLib ? MapLib.KOLKATA.lng : 88.3639);
+        const caseId = genRefId();
+        ch.lat = lat;
+        ch.lng = lng;
+        ch.sosSent = true;
+        ch.sosType = sosType;
+        ch.sosCaseId = caseId;
+        ch.connected = true;
         st.emergency.active = true;
-        st.emergency.refId = newId;
-        st.emergency.routeTitle = 'Child Protection Support';
-        st.emergency.partner = 'Child Protection Support — Prototype';
+        st.emergency.refId = caseId;
+        st.emergency.routeTitle = `SOS: ${sosType}`;
+        st.emergency.partner = 'SafeBridge Rapid Response — Live Location';
+        lastLocPushAt = Date.now();
         submitLiveCaseToServer({
-          id: newId,
-          category: `Child protection (${st.child.selectedChoice || 'Needs help'})`,
+          id: caseId,
+          category: `Child SOS · ${sosType}`,
           priority: 'Immediate',
           status: 'Awaiting response',
-          isActiveEmergency: true
+          isActiveEmergency: true,
+          lat,
+          lng,
+          accuracy: ch.accuracy || 0,
+          locationSource: ch.gpsStatus === 'live' ? 'live' : 'fallback',
+          sosType
         });
         render();
-        toast('Simulated connection to Child Protection Support');
         break;
       }
       case 'start-someone-else':
@@ -2431,6 +2613,9 @@
   }
 
   render();
+  if (Store.state.screen === 'child-emergency') {
+    startUserLocationWatch();
+  }
 
   // Live polling for Manager Response Center (syncs live cases, calls & chat across phones/tabs)
   if (HAS_HTTP) {

@@ -159,7 +159,15 @@
         selectedChoice: null,
         locationAvailable: true,
         placeHint: null,
-        connected: false
+        connected: false,
+        gpsStatus: 'idle', // 'idle' | 'fetching' | 'live' | 'fallback'
+        lat: null,
+        lng: null,
+        accuracy: null,
+        locationSource: 'gps',
+        sosSent: false,
+        sosType: null,
+        sosCaseId: null
       },
 
       childCall: {
@@ -207,6 +215,9 @@
         incomingCall: null,
         activeCallId: null,
         callMuted: false,
+        myLat: null,
+        myLng: null,
+        myAccuracy: null,
         summary: { active: 24, immediate: 1, high: 1, followup: 1, awaiting: 1 },
         cases: JSON.parse(JSON.stringify(DATA.initialResponderCases)),
         people: JSON.parse(JSON.stringify(DATA.initialManagerPeople))
