@@ -1,9 +1,29 @@
 import json
+import math
 import os
 import random
 import sqlite3
 import string
 from datetime import datetime
+
+SEED_RESPONDERS = [
+    {
+        "id": "R1",
+        "name": "A. Verma — Thakurpukur Unit",
+        "zone": "Thakurpukur, Kolkata",
+        "lat": 22.4648,
+        "lng": 88.3088,
+        "available": True,
+    },
+    {
+        "id": "R2",
+        "name": "K. Menon — Silpara Unit",
+        "zone": "Silpara, Kolkata",
+        "lat": 22.4822,
+        "lng": 88.3137,
+        "available": True,
+    },
+]
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SQLITE_PATH = os.path.join(ROOT_DIR, "safebridge.db")
@@ -217,18 +237,70 @@ def init_db(force_reseed=False):
             """
         )
         db.execute(
-            """
+            f"""
             CREATE TABLE IF NOT EXISTS calls (
                 id TEXT PRIMARY KEY,
                 case_id TEXT NOT NULL,
                 caller_label TEXT NOT NULL DEFAULT 'Child (3–7 years)',
                 status TEXT NOT NULL DEFAULT 'ringing',
+                direction TEXT NOT NULL DEFAULT 'victim-to-responder',
+                caller_lat DOUBLE PRECISION,
+                caller_lng DOUBLE PRECISION,
+                target_responder_id TEXT NOT NULL DEFAULT 'R1',
+                backup_responder_id TEXT NOT NULL DEFAULT 'R2',
+                escalated BOOLEAN NOT NULL DEFAULT {bool_false},
+                sms_sent BOOLEAN NOT NULL DEFAULT {bool_false},
                 offer_sdp TEXT NOT NULL DEFAULT '',
                 answer_sdp TEXT NOT NULL DEFAULT '',
                 caller_ice_json TEXT NOT NULL DEFAULT '[]',
                 callee_ice_json TEXT NOT NULL DEFAULT '[]',
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
+            )
+            """
+        )
+        # Safe schema migration for existing DBs (SQLite or Neon Postgres)
+        for col_name, col_def in [
+            ("direction", "TEXT NOT NULL DEFAULT 'victim-to-responder'"),
+            ("caller_lat", "DOUBLE PRECISION"),
+            ("caller_lng", "DOUBLE PRECISION"),
+            ("target_responder_id", "TEXT NOT NULL DEFAULT 'R1'"),
+            ("backup_responder_id", "TEXT NOT NULL DEFAULT 'R2'"),
+            ("escalated", f"BOOLEAN NOT NULL DEFAULT {bool_false}"),
+            ("sms_sent", f"BOOLEAN NOT NULL DEFAULT {bool_false}"),
+        ]:
+            try:
+                if db.mode == "postgres":
+                    db.execute(f"ALTER TABLE calls ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+                else:
+                    cols = [r["name"] for r in db.fetchall("PRAGMA table_info(calls)")]
+                    if col_name not in cols:
+                        db.execute(f"ALTER TABLE calls ADD COLUMN {col_name} {col_def}")
+            except Exception:
+                pass
+
+        db.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS responders (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                zone TEXT NOT NULL DEFAULT '',
+                lat DOUBLE PRECISION NOT NULL,
+                lng DOUBLE PRECISION NOT NULL,
+                available BOOLEAN NOT NULL DEFAULT {bool_true},
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        db.execute(
+            f"""
+            CREATE TABLE IF NOT EXISTS sms_alerts (
+                id {id_col},
+                case_id TEXT NOT NULL,
+                call_id TEXT NOT NULL DEFAULT '',
+                recipient TEXT NOT NULL,
+                message TEXT NOT NULL,
+                created_at TEXT NOT NULL
             )
             """
         )
@@ -248,11 +320,22 @@ def init_db(force_reseed=False):
         )
 
         if force_reseed:
+            db.execute("DELETE FROM sms_alerts")
             db.execute("DELETE FROM locations")
             db.execute("DELETE FROM calls")
+            db.execute("DELETE FROM responders")
             db.execute("DELETE FROM messages")
             db.execute("DELETE FROM cases")
             db.execute("DELETE FROM people")
+
+        now_r = datetime.utcnow().isoformat() + "Z"
+        existing_r = db.fetchone("SELECT COUNT(*) AS cnt FROM responders")
+        if not existing_r or existing_r["cnt"] == 0:
+            for r in SEED_RESPONDERS:
+                db.execute(
+                    "INSERT INTO responders (id, name, zone, lat, lng, available, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (r["id"], r["name"], r["zone"], r["lat"], r["lng"], bool(r["available"]), now_r),
+                )
 
         existing = db.fetchone("SELECT COUNT(*) AS cnt FROM people")
         if existing and existing["cnt"] > 0:
@@ -315,6 +398,9 @@ def list_cases_and_people():
         case_rows = db.fetchall("SELECT * FROM cases ORDER BY created_at DESC")
         msg_rows = db.fetchall("SELECT * FROM messages ORDER BY id ASC")
         loc_rows = db.fetchall("SELECT * FROM locations ORDER BY updated_at DESC")
+        resp_rows = db.fetchall("SELECT * FROM responders ORDER BY id ASC")
+        missed_rows = db.fetchall("SELECT * FROM calls WHERE status = 'missed' ORDER BY created_at DESC LIMIT 20")
+        sms_rows = db.fetchall("SELECT * FROM sms_alerts ORDER BY id DESC LIMIT 20")
 
     locs_by_case = {
         r["case_id"]: {
@@ -405,6 +491,31 @@ def list_cases_and_people():
         reverse=True,
     )
 
+    responders_out = [
+        {
+            "id": r["id"],
+            "name": r["name"],
+            "zone": r["zone"],
+            "lat": float(r["lat"]),
+            "lng": float(r["lng"]),
+            "available": bool(r["available"]),
+            "updatedAt": r["updated_at"],
+        }
+        for r in resp_rows
+    ]
+    missed_out = [_format_call_row(r) for r in missed_rows]
+    sms_out = [
+        {
+            "id": s["id"],
+            "caseId": s["case_id"],
+            "callId": s["call_id"],
+            "recipient": s["recipient"],
+            "message": s["message"],
+            "time": s["created_at"],
+        }
+        for s in sms_rows
+    ]
+
     summary = {
         "active": len(formatted_cases) + 21,  # Prototype baseline + live cases
         "liveTotal": len(formatted_cases),
@@ -413,7 +524,14 @@ def list_cases_and_people():
         "followup": sum(1 for c in formatted_cases if "follow" in c["status"].lower() or "previously" in c["status"].lower()),
         "awaiting": sum(1 for c in formatted_cases if "awaiting" in c["status"].lower()),
     }
-    return {"cases": formatted_cases, "people": people_list, "summary": summary}
+    return {
+        "cases": formatted_cases,
+        "people": people_list,
+        "summary": summary,
+        "responders": responders_out,
+        "missedCalls": missed_out,
+        "smsAlerts": sms_out,
+    }
 
 
 def create_case(payload):
@@ -571,6 +689,66 @@ def add_message(case_id, sender, text):
     return {"sender": sender, "text": text, "time": now_lbl}
 
 
+def _haversine_km(lat1, lng1, lat2, lng2):
+    r_km = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lng = math.radians(lng2 - lng1)
+    a = (
+        math.sin(d_lat / 2) ** 2
+        + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * (math.sin(d_lng / 2) ** 2)
+    )
+    return r_km * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def list_responders():
+    init_db()
+    with _DBConn() as db:
+        rows = db.fetchall("SELECT * FROM responders ORDER BY id ASC")
+    return {
+        "responders": [
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "zone": r["zone"],
+                "lat": float(r["lat"]),
+                "lng": float(r["lng"]),
+                "available": bool(r["available"]),
+                "updatedAt": r["updated_at"],
+            }
+            for r in rows
+        ]
+    }
+
+
+def upsert_responder(payload):
+    init_db()
+    rid = (payload.get("id") or "R1").strip()
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    with _DBConn() as db:
+        row = db.fetchone("SELECT * FROM responders WHERE id = ?", (rid,))
+        if row:
+            name = (payload.get("name") or row["name"]).strip()
+            zone = (payload.get("zone") or row["zone"]).strip()
+            lat = float(payload["lat"]) if payload.get("lat") is not None else float(row["lat"])
+            lng = float(payload["lng"]) if payload.get("lng") is not None else float(row["lng"])
+            avail = bool(payload["available"]) if "available" in payload else bool(row["available"])
+            db.execute(
+                "UPDATE responders SET name = ?, zone = ?, lat = ?, lng = ?, available = ?, updated_at = ? WHERE id = ?",
+                (name, zone, lat, lng, avail, now_iso, rid),
+            )
+        else:
+            name = (payload.get("name") or f"Responder {rid}").strip()
+            zone = (payload.get("zone") or "Kolkata").strip()
+            lat = float(payload.get("lat", 22.4648))
+            lng = float(payload.get("lng", 88.3088))
+            avail = bool(payload.get("available", True))
+            db.execute(
+                "INSERT INTO responders (id, name, zone, lat, lng, available, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (rid, name, zone, lat, lng, avail, now_iso),
+            )
+    return list_responders()
+
+
 def _format_call_row(r):
     if not r:
         return None
@@ -579,6 +757,13 @@ def _format_call_row(r):
         "caseId": r["case_id"],
         "callerLabel": r["caller_label"],
         "status": r["status"],
+        "direction": r.get("direction") or "victim-to-responder",
+        "callerLat": float(r["caller_lat"]) if r.get("caller_lat") is not None else None,
+        "callerLng": float(r["caller_lng"]) if r.get("caller_lng") is not None else None,
+        "targetResponderId": r.get("target_responder_id") or "R1",
+        "backupResponderId": r.get("backup_responder_id") or "R2",
+        "escalated": bool(r.get("escalated")),
+        "smsSent": bool(r.get("sms_sent")),
         "offerSdp": r["offer_sdp"],
         "answerSdp": r["answer_sdp"],
         "callerIce": json.loads(r["caller_ice_json"] or "[]"),
@@ -593,23 +778,47 @@ def create_call(payload):
     call_id = (payload.get("id") or f"CALL-{_gen_case_id()[3:]}").strip()
     case_id = (payload.get("caseId") or _gen_case_id()).strip()
     caller_label = (payload.get("callerLabel") or "Child (3–7 years)").strip()
+    direction = (payload.get("direction") or "victim-to-responder").strip()
+    caller_lat = float(payload["callerLat"]) if payload.get("callerLat") is not None else 22.4660
+    caller_lng = float(payload["callerLng"]) if payload.get("callerLng") is not None else 88.3095
     offer_sdp = payload.get("offerSdp") or ""
     caller_ice = payload.get("callerIce") or []
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = datetime.utcnow().isoformat() + "Z"
+
     with _DBConn() as db:
-        db.execute("UPDATE calls SET status = 'ended', updated_at = ? WHERE status = 'ringing'", (now_iso,))
+        resp_rows = db.fetchall("SELECT * FROM responders ORDER BY id ASC")
+        avail = [r for r in resp_rows if bool(r["available"])] or resp_rows
+        ordered = sorted(
+            avail,
+            key=lambda r: _haversine_km(caller_lat, caller_lng, float(r["lat"]), float(r["lng"])),
+        )
+        target_id = (payload.get("targetResponderId") or (ordered[0]["id"] if ordered else "R1")).strip()
+        backup_id = (payload.get("backupResponderId") or (ordered[1]["id"] if len(ordered) > 1 else target_id)).strip()
+
+        db.execute(
+            "UPDATE calls SET status = 'ended', updated_at = ? WHERE status = 'ringing' AND direction = ?",
+            (now_iso, direction),
+        )
         db.execute(
             """
             INSERT INTO calls (
-                id, case_id, caller_label, status, offer_sdp, answer_sdp,
-                caller_ice_json, callee_ice_json, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                id, case_id, caller_label, status, direction, caller_lat, caller_lng,
+                target_responder_id, backup_responder_id, escalated, sms_sent,
+                offer_sdp, answer_sdp, caller_ice_json, callee_ice_json, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 call_id,
                 case_id,
                 caller_label,
                 "ringing",
+                direction,
+                caller_lat,
+                caller_lng,
+                target_id,
+                backup_id,
+                False,
+                False,
                 offer_sdp,
                 "",
                 json.dumps(caller_ice),
@@ -618,15 +827,35 @@ def create_call(payload):
                 now_iso,
             ),
         )
+        if direction == "victim-to-responder":
+            case_row = db.fetchone("SELECT audit_log_json FROM cases WHERE id = ?", (case_id,))
+            if case_row:
+                nearest_name = next((r["name"] for r in ordered if r["id"] == target_id), target_id)
+                dist_km = _haversine_km(
+                    caller_lat, caller_lng,
+                    float(ordered[0]["lat"]), float(ordered[0]["lng"])
+                ) if ordered else 0.0
+                audit_log = json.loads(case_row["audit_log_json"] or "[]")
+                audit_log.append(f"{_now_label()} — Auto-routed to nearest unit: {nearest_name} ({dist_km:.2f} km)")
+                db.execute(
+                    "UPDATE cases SET assigned_responder = ?, audit_log_json = ? WHERE id = ?",
+                    (nearest_name, json.dumps(audit_log), case_id),
+                )
         row = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
     return {"call": _format_call_row(row)}
 
 
-def get_call(call_id=None):
+def get_call(call_id=None, direction=None):
     init_db()
     with _DBConn() as db:
         if call_id:
             row = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
+            return {"call": _format_call_row(row)}
+        if direction:
+            row = db.fetchone(
+                "SELECT * FROM calls WHERE status IN ('ringing', 'accepted') AND direction = ? ORDER BY created_at DESC LIMIT 1",
+                (direction,),
+            )
             return {"call": _format_call_row(row)}
         row = db.fetchone(
             "SELECT * FROM calls WHERE status IN ('ringing', 'accepted') ORDER BY created_at DESC LIMIT 1"
@@ -636,7 +865,8 @@ def get_call(call_id=None):
 
 def update_call(call_id, patch):
     init_db()
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    now_lbl = _now_label()
     with _DBConn() as db:
         row = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
         if not row:
@@ -644,6 +874,55 @@ def update_call(call_id, patch):
         status = patch.get("status", row["status"])
         offer_sdp = patch.get("offerSdp", row["offer_sdp"])
         answer_sdp = patch.get("answerSdp", row["answer_sdp"])
+        target_id = row.get("target_responder_id") or "R1"
+        backup_id = row.get("backup_responder_id") or "R2"
+        escalated = bool(row.get("escalated"))
+        sms_sent = bool(row.get("sms_sent"))
+
+        if patch.get("escalate") and not escalated:
+            escalated = True
+            if backup_id and backup_id != target_id:
+                target_id = backup_id
+            backup_row = db.fetchone("SELECT name FROM responders WHERE id = ?", (target_id,))
+            b_name = backup_row["name"] if backup_row else target_id
+            case_row = db.fetchone("SELECT audit_log_json FROM cases WHERE id = ?", (row["case_id"],))
+            if case_row:
+                audit_log = json.loads(case_row["audit_log_json"] or "[]")
+                audit_log.append(f"{now_lbl} — Escalated unanswered call to backup unit: {b_name}")
+                db.execute(
+                    "UPDATE cases SET assigned_responder = ?, audit_log_json = ? WHERE id = ?",
+                    (b_name, json.dumps(audit_log), row["case_id"]),
+                )
+
+        if status == "missed" and not sms_sent:
+            sms_sent = True
+            sms_msg = (
+                f"URGENT MISSED CALL SMS (Simulated): Child (3–7 yrs) tried to reach SafeBridge Voice "
+                f"(Case {row['case_id']}). No responder picked up — open Manager PC Portal to Call Back Victim."
+            )
+            db.execute(
+                "INSERT INTO sms_alerts (case_id, call_id, recipient, message, created_at) VALUES (?, ?, ?, ?, ?)",
+                (row["case_id"], call_id, "Manager Command Portal & Duty Responders", sms_msg, now_lbl),
+            )
+            case_row = db.fetchone("SELECT audit_log_json FROM cases WHERE id = ?", (row["case_id"],))
+            if case_row:
+                audit_log = json.loads(case_row["audit_log_json"] or "[]")
+                audit_log.append(f"{now_lbl} — Missed call; automated SMS alert dispatched to Manager Portal")
+                db.execute(
+                    "UPDATE cases SET status = ?, delayed = ?, audit_log_json = ? WHERE id = ?",
+                    ("Missed call — SMS sent", True, json.dumps(audit_log), row["case_id"]),
+                )
+
+        if status == "accepted" and row["status"] != "accepted":
+            case_row = db.fetchone("SELECT audit_log_json FROM cases WHERE id = ?", (row["case_id"],))
+            if case_row:
+                audit_log = json.loads(case_row["audit_log_json"] or "[]")
+                audit_log.append(f"{now_lbl} — Responder accepted live 2-way voice call")
+                db.execute(
+                    "UPDATE cases SET status = ?, delayed = ?, audit_log_json = ? WHERE id = ?",
+                    ("Connected — Live Voice", False, json.dumps(audit_log), row["case_id"]),
+                )
+
         caller_ice = json.loads(row["caller_ice_json"] or "[]")
         callee_ice = json.loads(row["callee_ice_json"] or "[]")
         if patch.get("callerIce"):
@@ -653,11 +932,22 @@ def update_call(call_id, patch):
         db.execute(
             """
             UPDATE calls
-            SET status = ?, offer_sdp = ?, answer_sdp = ?,
-                caller_ice_json = ?, callee_ice_json = ?, updated_at = ?
+            SET status = ?, target_responder_id = ?, escalated = ?, sms_sent = ?,
+                offer_sdp = ?, answer_sdp = ?, caller_ice_json = ?, callee_ice_json = ?, updated_at = ?
             WHERE id = ?
             """,
-            (status, offer_sdp, answer_sdp, json.dumps(caller_ice), json.dumps(callee_ice), now_iso, call_id),
+            (
+                status,
+                target_id,
+                escalated,
+                sms_sent,
+                offer_sdp,
+                answer_sdp,
+                json.dumps(caller_ice),
+                json.dumps(callee_ice),
+                now_iso,
+                call_id,
+            ),
         )
         updated = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
     return {"call": _format_call_row(updated)}
