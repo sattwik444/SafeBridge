@@ -14,10 +14,130 @@
     return window.SafeBridgeState.t(key);
   }
 
+  function teenHeroIllustration(kind) {
+    if (kind === 'help') {
+      return `
+        <svg width="128" height="92" viewBox="0 0 132 96" aria-hidden="true">
+          <circle cx="46" cy="50" r="35" fill="#CCFBF1"/>
+          <path d="M27 42 C26 23, 35 13, 47 13 C59 13, 68 23, 66 42 Z" fill="#3B2316"/>
+          <path d="M25 87 C26 67, 34 60, 46 60 C58 60, 66 67, 67 87 Z" fill="#0F766E"/>
+          <path d="M36 60 C39 67, 53 67, 56 60 L54 87 L38 87 Z" fill="#14B8A6"/>
+          <rect x="41.5" y="52" width="9" height="10" rx="4.5" fill="#EBB892"/>
+          <path d="M32 39 C32 25, 60 25, 60 39 C60 51, 53 57, 46 57 C39 57, 32 51, 32 39 Z" fill="#FAD3B4"/>
+          <path d="M31 37 C31 21, 40 16, 49 16 C58 16, 62 23, 61 36 C56 28, 49 25, 42 27 C36 29, 32 33, 31 37 Z" fill="#3B2316"/>
+          <path d="M28 40 C28 24, 38 19, 46 19 C54 19, 64 24, 64 40" fill="none" stroke="#0F5C66" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="25" y="36" width="5" height="10" rx="2.5" fill="#0F5C66"/>
+          <rect x="62" y="36" width="5" height="10" rx="2.5" fill="#0F5C66"/>
+          <circle cx="40.5" cy="41.5" r="2.1" fill="#1F2937"/>
+          <circle cx="51.5" cy="41.5" r="2.1" fill="#1F2937"/>
+          <path d="M41.5 48.5 Q46 52 50.5 48.5" fill="none" stroke="#8C4B3E" stroke-width="1.9" stroke-linecap="round"/>
+          <rect x="73" y="20" width="46" height="30" rx="14" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.2"/>
+          <path d="M80 48 L71 57 L87 50 Z" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="76" y="44" width="14" height="6" fill="#FFFFFF"/>
+          <text x="96" y="39" text-anchor="middle" font-size="12" font-weight="800" fill="#DC2626" font-family="sans-serif">SOS</text>
+        </svg>`;
+    }
+    if (kind === 'specific') {
+      return `
+        <svg width="128" height="92" viewBox="0 0 132 96" aria-hidden="true">
+          <circle cx="46" cy="50" r="35" fill="#EDE9FE"/>
+          <path d="M28 43 C27 23, 36 13, 47 13 C58 13, 66 23, 65 43 Z" fill="#2E1C14"/>
+          <path d="M25 87 C26 67, 34 60, 46 60 C58 60, 66 67, 67 87 Z" fill="#6D28D9"/>
+          <path d="M35 61 C38 68, 54 68, 57 61 L55 70 C50 74, 42 74, 37 70 Z" fill="#5B21B6"/>
+          <rect x="41.5" y="52" width="9" height="10" rx="4.5" fill="#E8B690"/>
+          <path d="M32 39 C32 25, 60 25, 60 39 C60 51, 53 57, 46 57 C39 57, 32 51, 32 39 Z" fill="#F5C7A5"/>
+          <path d="M31 37 C31 22, 39 17, 48 17 C57 17, 61 24, 61 36 C56 29, 48 26, 40 28 C35 29, 32 33, 31 37 Z" fill="#2E1C14"/>
+          <circle cx="40.5" cy="41.5" r="2.1" fill="#1F2937"/>
+          <circle cx="51.5" cy="41.5" r="2.1" fill="#1F2937"/>
+          <path d="M42 48.5 Q46 51.5 50 48.5" fill="none" stroke="#8C4B3E" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M96 18 L115 26 V45 C115 58 106 68 96 73 C86 68 77 58 77 45 V26 Z" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2.4"/>
+          <circle cx="96" cy="44" r="9" fill="#DDD6FE"/>
+          <polygon points="100,40 97,46 92,48 95,42" fill="#6D28D9"/>
+        </svg>`;
+    }
+    return `
+      <svg width="128" height="92" viewBox="0 0 132 96" aria-hidden="true">
+        <circle cx="66" cy="50" r="37" fill="#FEF3C7"/>
+        <path d="M22 87 C23 68, 30 62, 41 62 C52 62, 59 68, 60 87 Z" fill="#D97706"/>
+        <path d="M72 87 C73 68, 80 62, 91 62 C102 62, 109 68, 110 87 Z" fill="#0F766E"/>
+        <circle cx="41" cy="42" r="13.5" fill="#FAD3B4"/>
+        <path d="M27.5 41 C27.5 27, 36 22, 43 22 C50 22, 55 28, 54.5 41 C50 34, 44 32, 38 33 C33 34, 29 37, 27.5 41 Z" fill="#4A2C1D"/>
+        <circle cx="91" cy="42" r="13.5" fill="#F0BE98"/>
+        <path d="M77.5 41 C77.5 27, 86 22, 93 22 C100 22, 105 28, 104.5 41 C100 34, 94 32, 88 33 C83 34, 79 37, 77.5 41 Z" fill="#2A1B14"/>
+        <circle cx="36.5" cy="42.5" r="1.8" fill="#1F2937"/><circle cx="45.5" cy="42.5" r="1.8" fill="#1F2937"/>
+        <circle cx="86.5" cy="42.5" r="1.8" fill="#1F2937"/><circle cx="95.5" cy="42.5" r="1.8" fill="#1F2937"/>
+        <path d="M37.5 48 Q41 51 44.5 48" fill="none" stroke="#8C4B3E" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M87.5 48 Q91 51 94.5 48" fill="none" stroke="#8C4B3E" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M66 25 C62.5 21.5, 57 24, 57 28.5 C57 33.5, 66 39, 66 39 C66 39, 75 33.5, 75 28.5 C75 24, 69.5 21.5, 66 25 Z" fill="#EF4444"/>
+      </svg>`;
+  }
+
+  function renderTeenHome(state) {
+    const cb = state && state.victimIncomingCallback;
+    return `
+      <div class="screen-scroll teen-scroll" style="justify-content:center;gap:12px;">
+        ${cb && cb.status === 'ringing' ? `
+          <div class="incoming-call-card" style="text-align:left;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="pulse-dot urgent"></span>
+                <strong>SafeBridge Helper Calling Back</strong>
+              </div>
+              <span class="badge badge-urgent">${esc(cb.caseId)}</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <button type="button" class="btn btn-primary btn-sm" style="background:#15803D;border-color:#15803D;" data-action="victim-answer-callback" data-id="${esc(cb.id)}">Answer Voice Call</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="victim-decline-callback" data-id="${esc(cb.id)}">Decline</button>
+            </div>
+          </div>
+        ` : ''}
+
+        <div style="text-align:center;">
+          <span class="badge" style="background:#FFFFFF;color:#0F5C66;border:1px solid #B7DCE0;font-size:12.5px;padding:4px 13px;">
+            SafeSpace · Teen Support (11–17)
+          </span>
+          <h1 class="screen-title" style="font-size:23px;color:#12344D;margin-top:8px;">What kind of help do you need?</h1>
+          <p class="body-text" style="color:#425B70;margin-top:3px;font-size:13.5px;">
+            No login needed. Pick an option below.
+          </p>
+        </div>
+
+        <div class="teen-home-cards" role="group" aria-label="Teen support options">
+          <button type="button" class="teen-big-card teen-card-help" data-nav="immediate-help">
+            <div class="teen-card-art">${teenHeroIllustration('help')}</div>
+            <div class="teen-card-copy">
+              <strong>I need help</strong>
+              <span>Talk, chat silently, or send emergency SOS</span>
+            </div>
+          </button>
+
+          <button type="button" class="teen-big-card teen-card-specific" data-nav="specific-help">
+            <div class="teen-card-art">${teenHeroIllustration('specific')}</div>
+            <div class="teen-card-copy">
+              <strong>I need specific help</strong>
+              <span>Home safety, bullying, cyber, legal, mental health</span>
+            </div>
+          </button>
+
+          <button type="button" class="teen-big-card teen-card-other" data-action="start-someone-else">
+            <div class="teen-card-art">${teenHeroIllustration('someone')}</div>
+            <div class="teen-card-copy">
+              <strong>Someone else needs help</strong>
+              <span>Call, report safely, or chat for someone else</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   window.SafeBridgeScreensSeeker = {
     renderHome(state) {
       const age = state.ageGate.selectedAge;
-      const isYouth = age === '11-17' || age === '8-12' || age === '13-17';
+      if (age === '11-17') {
+        return renderTeenHome(state);
+      }
+      const isYouth = age === '8-12' || age === '13-17';
 
       const ageBadge = age && age !== '18+' ? `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -123,7 +243,73 @@
       `;
     },
 
-    renderImmediateHelp() {
+    renderImmediateHelp(state) {
+      if (state && state.ageGate && state.ageGate.selectedAge === '11-17') {
+        const te = state.teenEmergency || {};
+        const ch = state.child || {};
+        const MapLib = window.SafeBridgeMap;
+        const coordsText = ch.lat != null && MapLib
+          ? MapLib.formatCoords(ch.lat, ch.lng)
+          : 'Fetching live GPS…';
+        return `
+          <div class="screen-scroll teen-scroll" style="gap:10px;padding-top:14px;">
+            <div class="teen-imm-top">
+              <button type="button" class="teen-talk-btn" data-action="teen-talk-now">
+                <div class="teen-imm-ico white">${I.speaker}</div>
+                <div class="teen-imm-txt">
+                  <strong>I want to talk</strong>
+                  <span>Connect with a human responder.</span>
+                </div>
+              </button>
+
+              <button type="button" class="teen-silent-btn" data-action="teen-silent-chat">
+                <div class="teen-imm-ico teal">${I.chat}</div>
+                <div class="teen-imm-txt">
+                  <strong>I can't talk</strong>
+                  <span>Chat silently with a human responder.</span>
+                </div>
+              </button>
+            </div>
+
+            ${te.sosSent ? `
+              <div class="card card-tint-urgent" style="padding:11px 13px;border-color:#EF4444;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <strong style="color:#991B1B;font-size:14px;">SOS Dispatched · ${esc(te.sosCaseId || '')}</strong>
+                  <span class="badge badge-urgent">112 + SafeBridge</span>
+                </div>
+                <div style="font-size:12.5px;color:#7F1D1D;margin-top:4px;">
+                  <strong>${esc(te.sosType)}</strong> — ${esc(te.subLabel || 'Live location updates sent')} (${esc(coordsText)}).
+                </div>
+                <div style="display:flex;gap:8px;margin-top:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" style="min-height:34px;font-size:12.5px;" data-action="teen-silent-chat">Open silent chat</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div style="margin-top:4px;">
+              <h2 class="section-title" style="font-size:16px;color:#12344D;margin-bottom:8px;">I need emergency assistance now</h2>
+              <div class="teen-sos-list">
+                ${(DATA.teenSosOptions || []).map(opt => {
+                  const isSel = te.sosSent && te.sosType === opt.id;
+                  return `
+                    <button type="button" class="teen-sos-card teen-sos-${esc(opt.color)} ${isSel ? 'selected' : ''}" data-action="teen-send-sos" data-sos="${esc(opt.id)}">
+                      <span class="teen-sos-left">
+                        <span class="teen-sos-ico">${I[opt.icon] || I.alert}</span>
+                        <span class="teen-sos-copy">
+                          <span class="teen-sos-title">${esc(opt.label)}</span>
+                          <span class="teen-sos-sub">${esc(opt.sub)}</span>
+                        </span>
+                      </span>
+                      <span class="teen-sos-pill">${isSel ? '✓ SENT' : 'SOS'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="screen-scroll" style="justify-content:center;">
           <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:8px;">
@@ -329,7 +515,34 @@
       `;
     },
 
-    renderSpecificHelp() {
+    renderSpecificHelp(state) {
+      if (state && state.ageGate && state.ageGate.selectedAge === '11-17') {
+        const cats = DATA.teenSpecificCategories || [];
+        return `
+          <div class="screen-scroll teen-scroll" style="padding-top:14px;">
+            <div>
+              <h1 class="screen-title" style="font-size:21px;color:#12344D;">I need specific help</h1>
+              <p class="body-text" style="margin-top:3px;font-size:13.5px;">
+                Choose what feels closest. We connect you to official youth helplines or a human responder.
+              </p>
+            </div>
+
+            <div class="teen-spec-list">
+              ${cats.map(cat => `
+                <button type="button" class="teen-spec-card teen-spec-${esc(cat.tone || 'teal')}" data-action="select-specific-category" data-category="${esc(cat.id)}">
+                  <div class="teen-spec-icon">${I[cat.icon] || I.compass}</div>
+                  <div class="option-text">
+                    <div class="option-title" style="font-size:15.5px;">${esc(cat.title)}</div>
+                    <div class="option-sub" style="font-size:12.5px;">${esc(cat.desc)}</div>
+                  </div>
+                  ${I.chevronRight}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="screen-scroll">
           <div>
@@ -356,6 +569,63 @@
     },
 
     renderSpecificRoute(state) {
+      if (state && state.ageGate && state.ageGate.selectedAge === '11-17') {
+        const cats = DATA.teenSpecificCategories || [];
+        const cat = cats.find(c => c.id === state.specific.categoryId) || cats[0];
+        if (state.specific.step === 1) {
+          return `
+            <div class="screen-scroll teen-scroll" style="padding-top:14px;">
+              <div>
+                <span class="badge badge-teal">${esc(cat.officialNumber || 'Support')}</span>
+                <h1 class="screen-title" style="margin-top:8px;font-size:22px;color:#12344D;">${esc(cat.title)}</h1>
+                <p class="body-text" style="margin-top:3px;font-size:13.5px;">Select what fits what is happening right now:</p>
+              </div>
+
+              <div class="option-list">
+                ${cat.questions.map(q => `
+                  <button type="button" class="option-card" data-action="select-specific-question" data-question="${esc(q)}">
+                    <div class="option-text">
+                      <div class="option-title" style="font-size:15px;">${esc(q)}</div>
+                    </div>
+                    ${I.chevronRight}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="screen-scroll teen-scroll" style="padding-top:14px;">
+            <div>
+              <span class="badge badge-sage">Available assistance</span>
+              <h1 class="screen-title" style="margin-top:8px;font-size:21px;color:#12344D;">${esc(cat.title)}</h1>
+              <p class="muted-text" style="margin-top:3px;">Selected: "${esc(state.specific.selectedQuestion || cat.questions[0])}"</p>
+            </div>
+
+            <div class="card card-tint-teal" style="padding:12px 14px;display:flex;flex-direction:column;gap:5px;">
+              <strong style="font-size:14px;color:var(--teal-primary);">${esc(cat.partner)}</strong>
+              <p class="body-text" style="font-size:13.5px;margin:0;">${esc(cat.why)}</p>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:9px;">
+              <button type="button" class="btn btn-primary" data-action="teen-call-helpline" data-cat-id="${esc(cat.id)}">
+                ${esc(cat.officialLabel || 'Call Official Helpline')}
+              </button>
+              <button type="button" class="btn btn-soft-teal" data-action="teen-talk-now">
+                Talk to a SafeBridge responder
+              </button>
+              <button type="button" class="btn btn-secondary" data-action="teen-silent-chat">
+                Chat silently
+              </button>
+              <button type="button" class="btn btn-urgent-outline" data-nav="immediate-help">
+                Emergency SOS
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       const cat = DATA.specificCategories.find(c => c.id === state.specific.categoryId) || DATA.specificCategories[0];
       if (state.specific.step === 1) {
         return `
@@ -488,6 +758,134 @@
 
     renderSomeoneElse(state) {
       const se = state.someoneElse;
+      if (state && state.ageGate && state.ageGate.selectedAge === '11-17') {
+        if (se.teenView === 'report') {
+          const types = [
+            'Physical harm / threat',
+            'Bullying / school harassment',
+            'Online blackmail / cyber abuse',
+            'Unsafe home / neglect',
+            'Abduction / coercion concern',
+            'Medical emergency',
+            'Other'
+          ];
+          const ages = ['3–10', '11–17', '18+', 'Unsure'];
+          return `
+            <div class="screen-scroll teen-scroll" style="padding-top:14px;gap:12px;">
+              <div>
+                <span class="badge badge-amber">Confidential Incident Report</span>
+                <h1 class="screen-title" style="margin-top:6px;font-size:20px;color:#12344D;">Report an incident</h1>
+                <p class="muted-text" style="margin-top:3px;">Your own GPS location is NOT treated as the victim's location.</p>
+              </div>
+
+              <div class="card" style="display:flex;flex-direction:column;gap:11px;">
+                <div class="field-group">
+                  <label class="field-label" for="teen-rep-type">Incident type</label>
+                  <select id="teen-rep-type" class="input" style="min-height:42px;">
+                    ${types.map(tp => `<option value="${esc(tp)}" ${se.reportType === tp ? 'selected' : ''}>${esc(tp)}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <div class="field-label" style="margin-bottom:5px;">Victim's approximate age</div>
+                  <div class="chip-row">
+                    ${ages.map(a => `<button type="button" class="choice-chip ${se.victimAge === a ? 'selected' : ''}" data-action="se-field" data-field="victimAge" data-val="${esc(a)}">${esc(a)}</button>`).join('')}
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="teen-rep-desc">What happened? (Description)</label>
+                  <textarea id="teen-rep-desc" class="textarea" style="min-height:76px;" placeholder="Describe only what you saw or know safely…">${esc(se.reportDesc)}</textarea>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="teen-rep-loc">Incident location (Where it happened)</label>
+                  <input id="teen-rep-loc" class="input" type="text" value="${esc(se.incidentLocation)}" placeholder="School, street, landmark, or area (not your GPS)" />
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="teen-rep-dt">Date and time</label>
+                  <input id="teen-rep-dt" class="input" type="text" value="${esc(se.incidentDateTime)}" placeholder="e.g. Today around 4:15 PM" />
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="teen-rep-file">Optional safe evidence (chat screenshots, audio notes, photos)</label>
+                  <input id="teen-rep-file" class="input" type="file" accept="image/png,image/jpeg,text/plain,application/pdf,audio/*" style="padding:8px;" />
+                  <div class="card card-tint-urgent" style="padding:8px 10px;font-size:12px;margin-top:4px;border-color:#FCA5A5;">
+                    <strong>Strict Safety Rule:</strong> Never upload intimate or sexual images/videos of minors. Safe, non-intimate evidence only.
+                  </div>
+                  ${se.evidenceName ? `<div style="font-size:12px;color:var(--teal-primary);font-weight:700;margin-top:3px;">Attached: ${esc(se.evidenceName)}</div>` : ''}
+                  <label style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--ink-secondary);margin-top:4px;cursor:pointer;">
+                    <input id="teen-rep-safe" type="checkbox" ${se.evidenceSafe ? 'checked' : ''} style="margin-top:2px;" />
+                    <span>I confirm any optional attachment contains no intimate/sexual images of minors.</span>
+                  </label>
+                </div>
+
+                <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--ink-primary);cursor:pointer;">
+                  <input id="teen-rep-anon" type="checkbox" ${se.anonymous ? 'checked' : ''} />
+                  <span>Submit anonymously (hide my identity)</span>
+                </label>
+              </div>
+
+              <button type="button" class="btn btn-primary" data-action="teen-se-submit-report">Submit Confidential Report</button>
+            </div>
+          `;
+        }
+
+        if (se.teenView === 'submitted') {
+          return `
+            <div class="screen-scroll teen-scroll" style="justify-content:center;gap:12px;">
+              <div class="card card-tint-teal" style="padding:16px;">
+                <span class="badge badge-sage">Report Submitted Safely</span>
+                <h2 class="section-title" style="margin-top:8px;">Thank you for helping safely</h2>
+                <p class="body-text" style="font-size:13.5px;margin-top:4px;">
+                  Reference: <strong>${esc(se.submittedRefId || 'SB-REP')}</strong><br/>
+                  Reporter GPS was <strong>not</strong> attached as the victim's location.
+                  ${se.anonymous ? ' Submitted anonymously.' : ''}
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary" data-action="teen-se-chat">Chat silently with a responder</button>
+              <button type="button" class="btn btn-secondary" data-nav="home">Back to Teen Home</button>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="screen-scroll teen-scroll" style="padding-top:16px;gap:12px;">
+            <div>
+              <h1 class="screen-title" style="font-size:22px;color:#12344D;text-align:center;">Help Someone Else</h1>
+              <p class="body-text" style="text-align:center;margin-top:3px;font-size:13.5px;">Choose how you want to help right now.</p>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+              <button type="button" class="teen-se-primary" data-action="teen-se-call">
+                <div class="teen-imm-ico white">${I.speaker}</div>
+                <div class="teen-imm-txt">
+                  <strong>Call for help</strong>
+                  <span>Someone needs immediate assistance.</span>
+                </div>
+              </button>
+
+              <button type="button" class="teen-se-card" data-action="teen-se-open-report">
+                <div class="teen-imm-ico teal">${I.note}</div>
+                <div class="teen-imm-txt">
+                  <strong>Report an incident</strong>
+                  <span>Provide details and evidence safely.</span>
+                </div>
+              </button>
+
+              <button type="button" class="teen-se-card" data-action="teen-se-chat">
+                <div class="teen-imm-ico teal">${I.chat}</div>
+                <div class="teen-imm-txt">
+                  <strong>Chat with a responder</strong>
+                  <span>Report a situation without speaking.</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       if (se.step === 1) {
         const whoOptions = ['A child', 'A woman', 'Another person', "I'm not sure"];
         return `

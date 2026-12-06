@@ -2760,3 +2760,299 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   Teenager Mode (11–17 years)
+   ========================================================= */
+.teen-scroll {
+  background: linear-gradient(180deg, #F3F8FB 0%, #F7FAF8 100%);
+}
+
+.teen-home-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.teen-big-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  border: 2px solid #D5E8DC;
+  background: #FFFFFF;
+  text-align: left;
+  box-shadow: 0 5px 14px rgba(18, 52, 77, 0.06);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.teen-big-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(18, 52, 77, 0.12);
+}
+
+.teen-big-card.teen-card-help {
+  background: linear-gradient(135deg, #E8FAF4 0%, #F4FCFA 100%);
+  border-color: #99E2CC;
+}
+
+.teen-big-card.teen-card-specific {
+  background: linear-gradient(135deg, #F3EEFF 0%, #FAF8FF 100%);
+  border-color: #C4B5FD;
+}
+
+.teen-big-card.teen-card-other {
+  background: linear-gradient(135deg, #FFF5E6 0%, #FFFBF2 100%);
+  border-color: #FCD38D;
+}
+
+.teen-card-art {
+  flex-shrink: 0;
+  width: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.teen-card-art svg {
+  width: 110px;
+  height: 82px;
+}
+
+.teen-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.teen-card-copy strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #12344D;
+  line-height: 1.2;
+}
+
+.teen-card-copy span {
+  font-size: 12.5px;
+  color: #4B6478;
+  line-height: 1.3;
+}
+
+/* Teen Immediate Help + 7 Multi-Color SOS Buttons */
+.teen-imm-top {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.teen-talk-btn,
+.teen-se-primary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1.5px solid #0F5C66;
+  background: linear-gradient(135deg, #0F5C66 0%, #147480 100%);
+  color: #FFFFFF;
+  text-align: left;
+  box-shadow: 0 6px 16px rgba(15, 92, 102, 0.2);
+}
+
+.teen-silent-btn,
+.teen-se-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1.5px solid #D5E2E6;
+  background: #FFFFFF;
+  color: #12344D;
+  text-align: left;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+}
+
+.teen-imm-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.teen-imm-ico.white {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
+
+.teen-imm-ico.teal {
+  background: #EAF4F5;
+  color: #0F5C66;
+}
+
+.teen-imm-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.teen-imm-txt strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.teen-imm-txt span {
+  font-size: 12.5px;
+  opacity: 0.86;
+}
+
+.teen-sos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teen-sos-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  border: 2px solid #E2E8F0;
+  background: #FFFFFF;
+  text-align: left;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.04);
+  transition: transform 0.12s ease;
+}
+
+.teen-sos-card:hover {
+  transform: translateY(-1px);
+}
+
+.teen-sos-card.selected {
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.22);
+}
+
+.teen-sos-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.teen-sos-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.teen-sos-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.teen-sos-title {
+  font-weight: 800;
+  font-size: 14.5px;
+  color: #1F2937;
+}
+
+.teen-sos-sub {
+  font-size: 11.5px;
+  color: #4B5563;
+}
+
+.teen-sos-pill {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.teen-sos-amber { background: #FEF9C3; border-color: #EAB308; }
+.teen-sos-amber .teen-sos-ico { color: #B45309; }
+.teen-sos-amber .teen-sos-pill { background: #B45309; }
+
+.teen-sos-orange { background: #FFEDD5; border-color: #F97316; }
+.teen-sos-orange .teen-sos-ico { color: #C2410C; }
+.teen-sos-orange .teen-sos-pill { background: #EA580C; }
+
+.teen-sos-crimson { background: #FEE2E2; border-color: #EF4444; }
+.teen-sos-crimson .teen-sos-ico { color: #B91C1C; }
+.teen-sos-crimson .teen-sos-pill { background: #DC2626; }
+
+.teen-sos-rose { background: #FCE7F3; border-color: #EC4899; }
+.teen-sos-rose .teen-sos-ico { color: #BE185D; }
+.teen-sos-rose .teen-sos-pill { background: #DB2777; }
+
+.teen-sos-emerald { background: #DCFCE7; border-color: #22C55E; }
+.teen-sos-emerald .teen-sos-ico { color: #15803D; }
+.teen-sos-emerald .teen-sos-pill { background: #15803D; }
+
+.teen-sos-blue { background: #DBEAFE; border-color: #3B82F6; }
+.teen-sos-blue .teen-sos-ico { color: #1D4ED8; }
+.teen-sos-blue .teen-sos-pill { background: #2563EB; }
+
+.teen-sos-purple { background: #F3E8FF; border-color: #A855F7; }
+.teen-sos-purple .teen-sos-ico { color: #7E22CE; }
+.teen-sos-purple .teen-sos-pill { background: #7E22CE; }
+
+/* Teen Specific Categories */
+.teen-spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.teen-spec-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 13px;
+  border-radius: 17px;
+  border: 1.5px solid #DCE5E8;
+  background: #FFFFFF;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.teen-spec-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.teen-spec-rose { border-color: #FBCFE8; background: #FFF8FB; }
+.teen-spec-rose .teen-spec-icon { background: #FCE7F3; color: #BE185D; }
+.teen-spec-orange { border-color: #FED7AA; background: #FFFBF5; }
+.teen-spec-orange .teen-spec-icon { background: #FFEDD5; color: #C2410C; }
+.teen-spec-blue { border-color: #BFDBFE; background: #F7FAFF; }
+.teen-spec-blue .teen-spec-icon { background: #DBEAFE; color: #1D4ED8; }
+.teen-spec-indigo { border-color: #C7D2FE; background: #F8F9FF; }
+.teen-spec-indigo .teen-spec-icon { background: #E0E7FF; color: #4338CA; }
+.teen-spec-teal { border-color: #99F6E4; background: #F5FEFC; }
+.teen-spec-teal .teen-spec-icon { background: #CCFBF1; color: #0F766E; }
+.teen-spec-purple { border-color: #DDD6FE; background: #FAF8FF; }
+.teen-spec-purple .teen-spec-icon { background: #EDE9FE; color: #6D28D9; }

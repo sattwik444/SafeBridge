@@ -180,7 +180,15 @@
         seconds: 0,
         muted: false,
         speaker: true,
-        smsSent: false
+        smsSent: false,
+        returnScreen: 'child-flow'
+      },
+
+      teenEmergency: {
+        sosSent: false,
+        sosType: null,
+        sosCaseId: null,
+        subLabel: ''
       },
 
       victimIncomingCallback: null,
@@ -192,7 +200,17 @@
         knowLocation: null,
         canCommunicate: null,
         helpType: null,
-        step: 1
+        step: 1,
+        teenView: 'menu', // 'menu' | 'report' | 'submitted'
+        reportType: 'Physical harm / threat',
+        reportDesc: '',
+        victimAge: '11–17',
+        incidentLocation: '',
+        incidentDateTime: '',
+        evidenceName: '',
+        evidenceSafe: false,
+        anonymous: true,
+        submittedRefId: null
       },
 
       communication: {

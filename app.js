@@ -279,15 +279,17 @@
     if (Store.state.screen === 'child-call') render();
   }
 
-  async function endChildVoiceCall(goToScreen = 'child-flow') {
+  async function endChildVoiceCall(goToScreen = null) {
     stopCallTimers();
     const st = Store.state;
+    const targetScreen = goToScreen || st.childCall.returnScreen || (st.ageGate.selectedAge === '11-17' ? 'immediate-help' : 'child-flow');
     const callId = st.childCall.callId;
     const wasMissed = st.childCall.status === 'missed';
     window.SafeBridgeAudio.closeCallPeer();
     st.childCall = {
       active: false, callId: null, caseId: null,
-      status: 'idle', stageText: '', targetUnit: 'R1', seconds: 0, muted: false, speaker: true, smsSent: false
+      status: 'idle', stageText: '', targetUnit: 'R1', seconds: 0, muted: false, speaker: true, smsSent: false,
+      returnScreen: 'child-flow'
     };
     if (callId && HAS_HTTP && !wasMissed) {
       apiJson(`/api/calls/${encodeURIComponent(callId)}`, {
@@ -295,14 +297,18 @@
         body: JSON.stringify({ status: 'ended' })
       });
     }
-    if (goToScreen) navigate(goToScreen, false);
+    if (targetScreen) navigate(targetScreen, false);
   }
 
-  async function startChildVoiceCall() {
+  async function startChildVoiceCall(opts = {}) {
     window.SafeBridgeAudio.unlockCallAudio();
     stopCallTimers();
     const myToken = callSeqToken;
     const st = Store.state;
+    const isTeen = st.ageGate.selectedAge === '11-17';
+    const returnScreen = opts.returnScreen || (isTeen ? st.screen : 'child-flow');
+    const callerLabel = opts.callerLabel || (isTeen ? 'Teen (11–17 years) — I want to talk' : 'Child (3–10 years) — I want to talk to someone');
+    const caseCategory = opts.category || (isTeen ? 'Teen Voice Call (11–17 yrs)' : 'Child Voice Call (3–10 yrs)');
     const caseId = genRefId();
     const callId = `CALL-${caseId.slice(3)}`;
     knownRemoteIceCount = 0;
@@ -317,7 +323,8 @@
       seconds: 0,
       muted: false,
       speaker: true,
-      smsSent: false
+      smsSent: false,
+      returnScreen
     };
 
     navigate('child-call', false);
@@ -331,14 +338,14 @@
     // Log voice request case with caller coordinates
     submitLiveCaseToServer({
       id: caseId,
-      category: 'Child Voice Call (3–10 yrs)',
+      category: caseCategory,
       priority: 'Immediate',
       status: 'Awaiting response',
       isActiveEmergency: true,
       lat: pos.lat,
       lng: pos.lng,
       locationSource: 'live',
-      sosType: 'Voice Call (3–10 yrs)'
+      sosType: isTeen ? 'Voice Call (11–17 yrs)' : 'Voice Call (3–10 yrs)'
     });
 
     if (HAS_HTTP) {
@@ -369,7 +376,7 @@
           id: callId,
           caseId,
           direction: 'victim-to-responder',
-          callerLabel: 'Child (3–10 years) — I want to talk to someone',
+          callerLabel: callerLabel,
           callerLat: pos.lat,
           callerLng: pos.lng,
           offerSdp: offerRes ? offerRes.sdp : '',
@@ -390,7 +397,7 @@
         const call = res && res.call;
         if (!call) return;
         if (call.status === 'ended') {
-          endChildVoiceCall('child-flow');
+          endChildVoiceCall();
           return;
         }
         if (call.status === 'accepted') {
@@ -932,6 +939,11 @@
       render();
       return;
     }
+    if (st.screen === 'someone-else' && st.ageGate.selectedAge === '11-17' && (st.someoneElse.teenView === 'report' || st.someoneElse.teenView === 'submitted')) {
+      st.someoneElse.teenView = 'menu';
+      render();
+      return;
+    }
     if (st.screen === 'someone-else' && st.someoneElse.step > 1) {
       st.someoneElse.step -= 1;
       render();
@@ -940,6 +952,12 @@
     if (st.screen === 'child-flow' && st.ageGate.selectedAge === '3-10') {
       st.ageGate.selectedAge = null;
       st.history = st.history.filter(s => s !== 'child-flow' && s !== 'child-emergency' && s !== 'age-gate');
+      navigate('age-gate', false);
+      return;
+    }
+    if (st.screen === 'home' && st.ageGate.selectedAge === '11-17') {
+      st.ageGate.selectedAge = null;
+      st.history = [];
       navigate('age-gate', false);
       return;
     }
@@ -988,6 +1006,7 @@
   function renderHeader(st) {
     if (
       Store.isShelllessScreen() ||
+      (st.ageGate.selectedAge === '11-17' && !Store.isManager()) ||
       st.screen === 'home' ||
       st.screen === 'play-store' ||
       st.screen === 'age-gate' ||
@@ -1074,8 +1093,9 @@
     }
 
     if (
-      (st.screen === 'child-flow' || st.screen === 'child-emergency' || st.screen === 'child-call') &&
-      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-10')
+      (st.ageGate.selectedAge === '11-17' && !Store.isManager()) ||
+      ((st.screen === 'child-flow' || st.screen === 'child-emergency' || st.screen === 'child-call') &&
+      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-10'))
     ) {
       return '';
     }
@@ -1447,7 +1467,7 @@
         }
         if (st.screen === 'phone-home') break;
         if (st.screen === 'child-call') {
-          endChildVoiceCall('child-flow');
+          endChildVoiceCall();
           break;
         }
         if (st.screen === 'child-emergency') {
@@ -2183,7 +2203,8 @@
         break;
       case 'select-specific-category': {
         const catId = actEl.getAttribute('data-category');
-        const cat = DATA.specificCategories.find(c => c.id === catId);
+        const list = st.ageGate.selectedAge === '11-17' ? (DATA.teenSpecificCategories || []) : DATA.specificCategories;
+        const cat = list.find(c => c.id === catId);
         if (cat && cat.specialFlow) {
           if (cat.specialFlow === 'authority-flow') st.authority.step = 1;
           navigate(cat.specialFlow);
@@ -2280,6 +2301,162 @@
       case 'child-talk-now':
         startChildVoiceCall();
         break;
+      case 'teen-talk-now':
+        startChildVoiceCall({
+          returnScreen: st.screen,
+          callerLabel: 'Teen (11–17 years) — Talk to Responder',
+          category: 'Teen Voice Call (11–17 yrs)'
+        });
+        break;
+      case 'teen-silent-chat':
+        st.communication.cannotReceive = true;
+        st.communication.safeTime = 'Only when I initiate contact';
+        st.emergency.silentMode = true;
+        navigate('responder-chat');
+        break;
+      case 'teen-send-sos': {
+        const sosId = actEl.getAttribute('data-sos') || 'Emergency SOS';
+        const opt = (DATA.teenSosOptions || []).find(o => o.id === sosId) || {};
+        const posPromise = st.child.lat != null
+          ? Promise.resolve({ lat: st.child.lat, lng: st.child.lng })
+          : quickGeoFix(1200);
+        posPromise.then((pos) => {
+          const caseId = genRefId();
+          st.child.lat = pos.lat;
+          st.child.lng = pos.lng;
+          st.teenEmergency = {
+            sosSent: true,
+            sosType: sosId,
+            sosCaseId: caseId,
+            subLabel: opt.sub || 'Urgent SOS dispatched'
+          };
+          st.emergency.active = true;
+          st.emergency.refId = caseId;
+          st.emergency.silentMode = Boolean(opt.silent);
+          st.emergency.routeTitle = `Teen SOS (11–17): ${sosId}`;
+          st.emergency.partner = '112 + SafeBridge Simultaneous Coordination (Simulated)';
+          submitLiveCaseToServer({
+            id: caseId,
+            category: `Teen SOS (11–17) · ${sosId}`,
+            priority: 'Immediate',
+            status: 'Awaiting response',
+            isActiveEmergency: true,
+            lat: pos.lat,
+            lng: pos.lng,
+            locationSource: 'live',
+            sosType: `112 + SafeBridge · ${sosId}`
+          });
+          startUserLocationWatch();
+          render();
+          toast(`SOS sent to 112 & SafeBridge (${sosId})`);
+        });
+        break;
+      }
+      case 'teen-call-helpline': {
+        const catId = actEl.getAttribute('data-cat-id');
+        const cat = (DATA.teenSpecificCategories || []).find(c => c.id === catId) || {};
+        openModal(`
+          <h2 class="section-title">${esc(cat.officialLabel || 'Official Helpline')}</h2>
+          <p class="body-text" style="font-size:13.5px;">
+            Prototype dialer for <strong>${esc(cat.title || '')}</strong> (${esc(cat.officialNumber || '1098')}).
+          </p>
+          <button type="button" class="btn btn-primary" data-action="teen-helpline-connected" data-cat-id="${esc(catId)}">Simulate Call Connected</button>
+          <button type="button" class="btn btn-secondary" data-action="teen-helpline-failed" data-cat-id="${esc(catId)}">Simulate No Answer / Failed</button>
+          <button type="button" class="btn btn-ghost" data-action="close-modal">Close</button>
+        `);
+        break;
+      }
+      case 'teen-helpline-connected': {
+        const catId = actEl.getAttribute('data-cat-id');
+        const cat = (DATA.teenSpecificCategories || []).find(c => c.id === catId) || {};
+        closeModal();
+        toast(`Connected to ${cat.officialLabel || 'helpline'} (Simulated)`);
+        break;
+      }
+      case 'teen-helpline-failed': {
+        const catId = actEl.getAttribute('data-cat-id');
+        const cat = (DATA.teenSpecificCategories || []).find(c => c.id === catId) || {};
+        const isDanger = Boolean(cat.urgentDanger);
+        openModal(`
+          <h2 class="section-title">Helpline Unreachable</h2>
+          <p class="body-text" style="font-size:13.5px;">
+            ${isDanger
+              ? 'Because this concern may involve active safety risk, SafeBridge offers immediate human support or SOS right away.'
+              : 'No emergency SOS was triggered automatically. You can connect with a SafeBridge responder or close anytime if this was informational.'}
+          </p>
+          <button type="button" class="btn btn-primary" data-action="close-modal-talk">Talk to a SafeBridge responder</button>
+          <button type="button" class="btn btn-soft-teal" data-action="close-modal-chat">Chat silently</button>
+          ${isDanger ? '<button type="button" class="btn btn-urgent-outline" data-action="close-modal-sos">Open Emergency SOS</button>' : ''}
+          <button type="button" class="btn btn-ghost" data-action="close-modal">Close</button>
+        `);
+        break;
+      }
+      case 'close-modal-talk':
+        closeModal();
+        startChildVoiceCall({ returnScreen: st.screen, callerLabel: 'Teen (11–17 years) — Helpline Failover', category: 'Teen Voice Call (11–17 yrs)' });
+        break;
+      case 'close-modal-chat':
+        closeModal();
+        st.communication.cannotReceive = true;
+        navigate('responder-chat');
+        break;
+      case 'close-modal-sos':
+        closeModal();
+        navigate('immediate-help');
+        break;
+      case 'teen-se-call':
+        startChildVoiceCall({
+          returnScreen: 'someone-else',
+          callerLabel: 'Teen (11–17) — Calling for Someone Else',
+          category: 'Third-Party Call (Teen 11–17)'
+        });
+        break;
+      case 'teen-se-open-report':
+        st.someoneElse.teenView = 'report';
+        render();
+        break;
+      case 'teen-se-chat':
+        st.communication.cannotReceive = true;
+        st.emergency.silentMode = true;
+        navigate('responder-chat');
+        break;
+      case 'teen-se-submit-report': {
+        const se = st.someoneElse;
+        syncTeenReportDraftInputs();
+        se.reportDesc = (se.reportDesc || '').trim();
+        se.incidentLocation = (se.incidentLocation || '').trim();
+        se.incidentDateTime = (se.incidentDateTime || '').trim();
+
+        const lowName = (se.evidenceName || '').toLowerCase();
+        if (se.evidenceName && /(nude|nudity|intimate|sexual|explicit|csam|nsfw)/.test(lowName)) {
+          toast('Blocked: Intimate or sexual images of minors are strictly prohibited.');
+          se.evidenceName = '';
+          render();
+          break;
+        }
+        if (se.evidenceName && !se.evidenceSafe) {
+          toast('Please confirm any attached evidence contains no intimate/sexual images of minors.');
+          break;
+        }
+        const repId = genRefId();
+        se.submittedRefId = repId;
+        se.teenView = 'submitted';
+        submitLiveCaseToServer({
+          id: repId,
+          category: `3rd-Party Report · ${se.reportType} (Victim ~${se.victimAge})`,
+          priority: 'High priority',
+          status: 'Awaiting response',
+          isActiveEmergency: false,
+          lat: null,
+          lng: null,
+          locationSource: 'manual-incident',
+          locationLabel: se.incidentLocation
+            ? `Incident at: ${se.incidentLocation}${se.incidentDateTime ? ' · ' + se.incidentDateTime : ''} (Reporter GPS withheld)`
+            : 'Incident location not entered (Reporter GPS withheld)'
+        });
+        render();
+        break;
+      }
       case 'call-toggle-mute':
         st.childCall.muted = !st.childCall.muted;
         window.SafeBridgeAudio.setMicMuted(st.childCall.muted);
@@ -2291,7 +2468,7 @@
         render();
         break;
       case 'call-end':
-        endChildVoiceCall('child-flow');
+        endChildVoiceCall();
         break;
       case 'victim-answer-callback':
         answerVictimCallback(actEl.getAttribute('data-id'));
@@ -2400,6 +2577,7 @@
       }
       case 'start-someone-else':
         st.someoneElse.step = 1;
+        st.someoneElse.teenView = 'menu';
         navigate('someone-else');
         break;
       case 'se-pick-who':
@@ -2425,6 +2603,7 @@
         break;
       }
       case 'se-field':
+        syncTeenReportDraftInputs();
         st.someoneElse[actEl.getAttribute('data-field')] = actEl.getAttribute('data-val');
         render();
         break;
@@ -2809,10 +2988,46 @@
     if (shouldRender) render();
   }, 1000);
 
+  function syncTeenReportDraftInputs() {
+    const se = Store.state.someoneElse;
+    const tp = document.getElementById('teen-rep-type');
+    const desc = document.getElementById('teen-rep-desc');
+    const loc = document.getElementById('teen-rep-loc');
+    const dt = document.getElementById('teen-rep-dt');
+    const safe = document.getElementById('teen-rep-safe');
+    const anon = document.getElementById('teen-rep-anon');
+    if (tp) se.reportType = tp.value;
+    if (desc) se.reportDesc = desc.value;
+    if (loc) se.incidentLocation = loc.value;
+    if (dt) se.incidentDateTime = dt.value;
+    if (safe) se.evidenceSafe = safe.checked;
+    if (anon) se.anonymous = anon.checked;
+  }
+
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'teen-rep-file') {
+      const f = e.target.files && e.target.files[0];
+      const name = f ? f.name : '';
+      if (/(nude|nudity|intimate|sexual|explicit|csam|nsfw)/.test(name.toLowerCase())) {
+        e.target.value = '';
+        Store.state.someoneElse.evidenceName = '';
+        toast('Upload blocked: Intimate or sexual images of minors are not allowed.');
+      } else {
+        Store.state.someoneElse.evidenceName = name;
+      }
+      syncTeenReportDraftInputs();
+      render();
+    }
+  });
+
   // URL Parameter support for direct screen capture / PDF export / two-device live demo
   const params = new URLSearchParams(window.location.search);
   const startScreen = params.get('screen');
+  const ageParam = params.get('age');
   const demoParam = params.get('demo');
+  if (ageParam) {
+    Store.state.ageGate.selectedAge = ageParam;
+  }
   if (params.get('embed') === '1') {
     isEmbedMode = true;
   }

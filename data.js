@@ -79,6 +79,143 @@ window.SAFEBRIDGE_DATA = {
     }
   },
 
+  teenSosOptions: [
+    { id: "I'm lost", label: "I'm lost", sub: 'Sends live location & lost-person distress alert', color: 'amber', icon: 'map', silent: false },
+    { id: 'Someone is following me', label: 'Someone is following me', sub: 'Police assistance SOS + live location updates', color: 'orange', icon: 'compass', silent: false },
+    { id: 'Someone is taking me away', label: 'Someone is taking me away', sub: 'Urgent silent SOS for abduction or coercion', color: 'crimson', icon: 'shieldAlert', silent: true },
+    { id: 'Someone is hurting me', label: 'Someone is hurting me', sub: 'Immediate protection request (112 + SafeBridge)', color: 'rose', icon: 'hand', silent: false },
+    { id: "I'm injured / need an ambulance", label: "I'm injured / need an ambulance", sub: 'Urgent medical & ambulance assistance', color: 'emerald', icon: 'medical', silent: false },
+    { id: "I'm trapped", label: "I'm trapped", sub: 'Rescue assistance alert with live location', color: 'blue', icon: 'lock', silent: false },
+    { id: "I don't know", label: "I don't know", sub: 'Alert human responder for immediate assessment', color: 'purple', icon: 'spark', silent: false }
+  ],
+
+  teenSpecificCategories: [
+    {
+      id: 'unsafe-home',
+      title: 'Unsafe at home',
+      desc: 'Violence, neglect, family pressure or an unsafe home.',
+      icon: 'homeHeart',
+      tone: 'rose',
+      officialLabel: 'Childline — 1098',
+      officialNumber: '1098',
+      partner: 'Childline 1098 & Safe Shelter Desk (Prototype)',
+      routeTitle: 'Home Safety & Shelter Guidance',
+      why: 'Connects with 1098 youth protection specialists for domestic abuse, neglect, forced marriage pressure, or safe shelter.',
+      urgentDanger: true,
+      questions: [
+        'I feel unsafe at home right now',
+        'I am facing violence or neglect',
+        'I am under forced marriage or family pressure',
+        'I need a safe place to stay',
+        'I want to talk confidentially first',
+        "I'm not sure"
+      ]
+    },
+    {
+      id: 'hurting-scaring',
+      title: 'Someone is hurting or scaring me',
+      desc: 'Bullying, abuse, harassment, threats or unwanted touching.',
+      icon: 'shieldAlert',
+      tone: 'orange',
+      officialLabel: 'Childline — 1098',
+      officialNumber: '1098',
+      partner: 'Youth Protection & Anti-Bullying Desk (Prototype)',
+      routeTitle: 'Protection From Abuse & Bullying',
+      why: 'Covers bullying, sexual or physical abuse, relationship pressure, and threats with strict privacy.',
+      urgentDanger: true,
+      questions: [
+        'I am being bullied, harassed, or threatened',
+        'Someone touched or hurt me without my consent',
+        'I am facing relationship pressure or threats',
+        'It is happening at school or tuition',
+        'I want confidential advice first',
+        "I'm not sure"
+      ]
+    },
+    {
+      id: 'online-safety',
+      title: 'Online safety',
+      desc: 'Blackmail, online harassment, threats or leaked photos.',
+      icon: 'laptop',
+      tone: 'blue',
+      officialLabel: 'Cybercrime Portal / 1098 / 1930',
+      officialNumber: '1930 · cybercrime.gov.in',
+      partner: 'Cyber Safety, Takedown & Fraud Desk (Prototype)',
+      routeTitle: 'Online Safety & Cyber Help',
+      why: 'Helps with cyberbullying, grooming, blackmail, impersonation, intimate-image abuse (cybercrime.gov.in / 1098), and cyber financial fraud (1930).',
+      urgentDanger: true,
+      questions: [
+        'Someone is blackmailing or threatening me online',
+        'Private photos or videos were shared or threatened',
+        'Someone created a fake account or is stalking me',
+        'Cyber financial scam or UPI fraud (1930)',
+        'I need help reporting on cybercrime.gov.in',
+        "I'm not sure"
+      ]
+    },
+    {
+      id: 'teen-legal',
+      title: 'Legal assistance',
+      desc: 'Your rights, complaints, police issues and legal aid.',
+      icon: 'scale',
+      tone: 'indigo',
+      officialLabel: 'Call Legal Aid — 15100',
+      officialNumber: '15100',
+      partner: 'NALSA Free Legal Aid Desk — 15100 (Prototype)',
+      routeTitle: 'Legal Assistance',
+      why: 'Connects you to free legal aid (15100) and youth rights guidance for complaints, police interactions, or detention concerns.',
+      urgentDanger: false,
+      questions: [
+        'I need urgent legal help',
+        'I want to understand my rights',
+        'I am being threatened or detained',
+        'I need help filing a complaint',
+        'I need a lawyer',
+        "I'm not sure"
+      ]
+    },
+    {
+      id: 'mental-health',
+      title: 'Mental health',
+      desc: 'Emotional distress, anxiety or someone to talk to.',
+      icon: 'heartPulse',
+      tone: 'teal',
+      officialLabel: 'Call Tele-MANAS — 14416',
+      officialNumber: '14416',
+      partner: 'Tele-MANAS Counseling Helpline — 14416 (Prototype)',
+      routeTitle: 'Counseling & Emotional Support',
+      why: 'Free, confidential 24/7 psychological support and counseling via Tele-MANAS (14416) or a SafeBridge listener.',
+      urgentDanger: false,
+      questions: [
+        'I feel overwhelmed, anxious, or stressed',
+        'I just need someone to talk to right now',
+        'I am struggling after a frightening event',
+        'I am scared I might hurt myself',
+        'I prefer texting quietly instead of talking',
+        "I'm not sure"
+      ]
+    },
+    {
+      id: 'teen-unsure',
+      title: "I'm not sure",
+      desc: 'Let us help you find the right assistance.',
+      icon: 'compass',
+      tone: 'purple',
+      officialLabel: 'SafeBridge Responder / 1098',
+      officialNumber: '1098',
+      partner: 'SafeBridge Youth Triage & 1098 (Prototype)',
+      routeTitle: 'Guided Youth Support Matching',
+      why: 'You do not need to pick the perfect label. A SafeBridge responder helps assess what you need safely.',
+      urgentDanger: false,
+      questions: [
+        'Multiple problems are happening at the same time',
+        'I do not know which helpline applies to me',
+        'I want a SafeBridge helper to assess privately',
+        'I just want to know my safe options'
+      ]
+    }
+  ],
+
   specificCategories: [
     {
       id: 'legal',
