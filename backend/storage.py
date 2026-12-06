@@ -241,7 +241,7 @@ def init_db(force_reseed=False):
             CREATE TABLE IF NOT EXISTS calls (
                 id TEXT PRIMARY KEY,
                 case_id TEXT NOT NULL,
-                caller_label TEXT NOT NULL DEFAULT 'Child (3–7 years)',
+                caller_label TEXT NOT NULL DEFAULT 'Child (3–10 years)',
                 status TEXT NOT NULL DEFAULT 'ringing',
                 direction TEXT NOT NULL DEFAULT 'victim-to-responder',
                 caller_lat DOUBLE PRECISION,
@@ -777,7 +777,7 @@ def create_call(payload):
     init_db()
     call_id = (payload.get("id") or f"CALL-{_gen_case_id()[3:]}").strip()
     case_id = (payload.get("caseId") or _gen_case_id()).strip()
-    caller_label = (payload.get("callerLabel") or "Child (3–7 years)").strip()
+    caller_label = (payload.get("callerLabel") or "Child (3–10 years)").strip()
     direction = (payload.get("direction") or "victim-to-responder").strip()
     caller_lat = float(payload["callerLat"]) if payload.get("callerLat") is not None else 22.4660
     caller_lng = float(payload["callerLng"]) if payload.get("callerLng") is not None else 88.3095
@@ -897,7 +897,7 @@ def update_call(call_id, patch):
         if status == "missed" and not sms_sent:
             sms_sent = True
             sms_msg = (
-                f"URGENT MISSED CALL SMS (Simulated): Child (3–7 yrs) tried to reach SafeBridge Voice "
+                f"URGENT MISSED CALL SMS (Simulated): Child (3–10 yrs) tried to reach SafeBridge Voice "
                 f"(Case {row['case_id']}). No responder picked up — open Manager PC Portal to Call Back Victim."
             )
             db.execute(
