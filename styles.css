@@ -2810,15 +2810,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 .teen-card-art {
   flex-shrink: 0;
-  width: 112px;
+  width: 116px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.teen-card-art svg {
-  width: 110px;
-  height: 82px;
+.teen-card-img {
+  width: 116px;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
 }
 
 .teen-card-copy {
