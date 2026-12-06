@@ -125,7 +125,7 @@
     const st = Store.state;
     const personId = st.user.loggedIn ? 'USR-2041' : 'USR-GUEST';
     const personName = st.user.loggedIn ? (st.user.name || 'Maya Sharma') : 'Anonymous Caller';
-    const personType = (st.ageGate.selectedAge === '3-7' || st.ageGate.selectedAge === '8-12' || st.screen.startsWith('child')) ? 'Child' : 'Adult';
+    const personType = (st.ageGate.selectedAge === '3-10' || st.ageGate.selectedAge === '11-17' || st.screen.startsWith('child')) ? 'Child' : 'Adult';
     const commPref = st.communication.cannotReceive
       ? 'I cannot safely receive messages'
       : `Channels: ${st.communication.methods.join(', ') || 'app'} · ${st.communication.safeTime}`;
@@ -331,14 +331,14 @@
     // Log voice request case with caller coordinates
     submitLiveCaseToServer({
       id: caseId,
-      category: 'Child Voice Call (3–7 yrs)',
+      category: 'Child Voice Call (3–10 yrs)',
       priority: 'Immediate',
       status: 'Awaiting response',
       isActiveEmergency: true,
       lat: pos.lat,
       lng: pos.lng,
       locationSource: 'live',
-      sosType: 'Voice Call (3–7 yrs)'
+      sosType: 'Voice Call (3–10 yrs)'
     });
 
     if (HAS_HTTP) {
@@ -369,7 +369,7 @@
           id: callId,
           caseId,
           direction: 'victim-to-responder',
-          callerLabel: 'Child (3–7 years) — I want to talk to someone',
+          callerLabel: 'Child (3–10 years) — I want to talk to someone',
           callerLat: pos.lat,
           callerLng: pos.lng,
           offerSdp: offerRes ? offerRes.sdp : '',
@@ -937,7 +937,7 @@
       render();
       return;
     }
-    if (st.screen === 'child-flow' && st.ageGate.selectedAge === '3-7') {
+    if (st.screen === 'child-flow' && st.ageGate.selectedAge === '3-10') {
       st.ageGate.selectedAge = null;
       st.history = st.history.filter(s => s !== 'child-flow' && s !== 'child-emergency' && s !== 'age-gate');
       navigate('age-gate', false);
@@ -1075,7 +1075,7 @@
 
     if (
       (st.screen === 'child-flow' || st.screen === 'child-emergency' || st.screen === 'child-call') &&
-      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-7')
+      (!st.ageGate.selectedAge || st.ageGate.selectedAge === '3-10')
     ) {
       return '';
     }
@@ -1565,7 +1565,7 @@
         const age = actEl.getAttribute('data-age');
         st.ageGate.selectedAge = age;
         st.ageGate.simplifiedMode = false;
-        if (age === '3-7') {
+        if (age === '3-10') {
           navigate('child-flow');
         } else {
           navigate('home');

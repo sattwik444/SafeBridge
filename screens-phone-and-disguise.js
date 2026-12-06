@@ -12,26 +12,19 @@
 
   function ageAvatarSvg(variant) {
     const p = {
-      '3-7': {
+      '3-10': {
         bg: '#FEF4D8', skin: '#FAD3B4', shade: '#EBB892',
         hair: '#6B4226', hairHi: '#8D5A38',
         top: '#F5C443', top2: '#DF9F1E',
         overalls: true, backpack: false, hoodie: false,
         scale: 0.90, yOff: 5
       },
-      '8-12': {
-        bg: '#E6F1FC', skin: '#F7CCA9', shade: '#E6B28B',
-        hair: '#52321E', hairHi: '#744A30',
-        top: '#4F8FD6', top2: '#3771B5',
-        overalls: false, backpack: true, hoodie: false,
-        scale: 0.94, yOff: 3
-      },
-      '13-17': {
+      '11-17': {
         bg: '#F1EBFC', skin: '#F3C5A2', shade: '#E0AA83',
         hair: '#382217', hairHi: '#593929',
         top: '#8A6FD1', top2: '#6D52B6',
         overalls: false, backpack: false, hoodie: true,
-        scale: 0.98, yOff: 1
+        scale: 0.97, yOff: 1
       },
       '18+': {
         bg: '#F9EAEF', skin: '#EEC09D', shade: '#D9A37B',
@@ -46,22 +39,16 @@
       overalls: false, backpack: false, hoodie: false, scale: 1.0, yOff: 0
     };
 
-    const hairBack = variant === '3-7'
+    const hairBack = variant === '3-10'
       ? `<ellipse cx="50" cy="31" rx="22" ry="18" fill="${p.hair}"/>`
-      : variant === '8-12'
-      ? `<path d="M27 42 C25 22, 37 11, 51 11 C64 11, 74 22, 73 42 Z" fill="${p.hair}"/>`
-      : variant === '13-17'
+      : variant === '11-17'
       ? `<path d="M27 42 C25 23, 35 10, 52 9 C67 8, 74 22, 72 42 Z" fill="${p.hair}"/>`
       : `<path d="M28 42 C27 22, 36 12, 50 12 C64 12, 73 22, 72 42 Z" fill="${p.hair}"/>`;
 
-    const hairFront = variant === '3-7'
+    const hairFront = variant === '3-10'
       ? `<path d="M30 37 C30 22, 41 16, 51 16 C61 16, 70 22, 70 37 C66 30, 59 27, 53 31 C49 26, 42 26, 37 32 C34 30, 31 33, 30 37 Z" fill="${p.hair}"/>
          <path d="M40 21 C46 18, 55 18, 61 22 C55 20, 46 20, 40 21 Z" fill="${p.hairHi}"/>`
-      : variant === '8-12'
-      ? `<path d="M29 38 C29 21, 39 14, 51 14 C63 14, 71 21, 71 38 C67 31, 61 28, 55 31 C51 23, 44 24, 40 31 C35 28, 31 32, 29 38 Z" fill="${p.hair}"/>
-         <path d="M41 15 L47 9 L52 15 L60 10 L58 18 Z" fill="${p.hair}"/>
-         <path d="M38 19 C45 15, 55 15, 62 20 C55 18, 45 18, 38 19 Z" fill="${p.hairHi}"/>`
-      : variant === '13-17'
+      : variant === '11-17'
       ? `<path d="M29 38 C29 21, 38 12, 52 12 C64 12, 71 20, 71 38 C68 29, 60 25, 51 26 C43 27, 34 30, 29 38 Z" fill="${p.hair}"/>
          <path d="M37 16 C45 9, 60 10, 66 17 C58 14, 46 14, 37 16 Z" fill="${p.hairHi}"/>`
       : `<path d="M29 38 C29 21, 38 14, 50 14 C62 14, 71 21, 71 38 C67 28, 58 25, 49 26 C40 27, 33 29, 29 38 Z" fill="${p.hair}"/>
@@ -429,9 +416,8 @@
 
     renderAgeGate() {
       const groups = [
-        { id: '3-7', label: '3–7 years', accent: '#F3D07A' },
-        { id: '8-12', label: '8–12 years', accent: '#8EB5E3' },
-        { id: '13-17', label: '13–17 years', accent: '#B6A2DE' },
+        { id: '3-10', label: '3–10 years', accent: '#F3D07A' },
+        { id: '11-17', label: '11–17 years', accent: '#B6A2DE' },
         { id: '18+', label: '18+ years', accent: '#D69AA9' }
       ];
 

@@ -73,7 +73,7 @@
                 <span class="badge ${incCall.status === 'ringing' ? 'badge-urgent' : 'badge-sage'}">${esc(incCall.caseId)}</span>
               </div>
               <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:4px;">
-                ${esc(incCall.callerLabel || 'Child (3–7 years)')}
+                ${esc(incCall.callerLabel || 'Child (3–10 years)')}
                 ${incCall.escalated ? ' · <strong>Escalated to Backup Unit</strong>' : ' · Nearest responder route'}
               </div>
               <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
@@ -549,7 +549,7 @@
                     `).join('')}
                   </div>
                 ` : `
-                  <p class="muted-text">No missed calls right now. Unanswered 3–7 child calls automatically appear here after 3.mp4 + SMS.</p>
+                  <p class="muted-text">No missed calls right now. Unanswered 3–10 child calls automatically appear here after 3.mp4 + SMS.</p>
                 `}
               </div>
 

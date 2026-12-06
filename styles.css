@@ -1574,6 +1574,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 6px 16px rgba(15, 92, 102, 0.12);
 }
 
+.age-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: center;
+  gap: 18px;
+  padding: 14px 18px;
+}
+
 .age-card-label {
   font-weight: 700;
   font-size: 14.5px;

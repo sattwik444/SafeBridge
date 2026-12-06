@@ -17,7 +17,7 @@
   window.SafeBridgeScreensSeeker = {
     renderHome(state) {
       const age = state.ageGate.selectedAge;
-      const isYouth = age === '8-12' || age === '13-17';
+      const isYouth = age === '11-17' || age === '8-12' || age === '13-17';
 
       const ageBadge = age && age !== '18+' ? `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
