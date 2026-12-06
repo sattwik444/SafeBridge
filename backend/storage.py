@@ -232,8 +232,23 @@ def init_db(force_reseed=False):
             )
             """
         )
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS locations (
+                case_id TEXT PRIMARY KEY,
+                lat DOUBLE PRECISION NOT NULL,
+                lng DOUBLE PRECISION NOT NULL,
+                accuracy_m REAL NOT NULL DEFAULT 0,
+                label TEXT NOT NULL DEFAULT '',
+                sos_type TEXT NOT NULL DEFAULT '',
+                source TEXT NOT NULL DEFAULT 'gps',
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
 
         if force_reseed:
+            db.execute("DELETE FROM locations")
             db.execute("DELETE FROM calls")
             db.execute("DELETE FROM messages")
             db.execute("DELETE FROM cases")
@@ -299,6 +314,21 @@ def list_cases_and_people():
         people_rows = db.fetchall("SELECT * FROM people ORDER BY created_at DESC")
         case_rows = db.fetchall("SELECT * FROM cases ORDER BY created_at DESC")
         msg_rows = db.fetchall("SELECT * FROM messages ORDER BY id ASC")
+        loc_rows = db.fetchall("SELECT * FROM locations ORDER BY updated_at DESC")
+
+    locs_by_case = {
+        r["case_id"]: {
+            "caseId": r["case_id"],
+            "lat": float(r["lat"]),
+            "lng": float(r["lng"]),
+            "accuracy": float(r["accuracy_m"] or 0),
+            "label": r["label"],
+            "sosType": r["sos_type"],
+            "source": r["source"],
+            "updatedAt": r["updated_at"],
+        }
+        for r in loc_rows
+    }
 
     msgs_by_case = {}
     for m in msg_rows:
@@ -344,6 +374,7 @@ def list_cases_and_people():
             "status": c["status"],
             "isActiveEmergency": bool(c["is_active_emergency"]),
             "locationStatus": c["location_hint"] or "Location not shared",
+            "liveLocation": locs_by_case.get(c["id"]),
             "commPreference": c["comm_preference"] or "App notification only",
             "responder": c["assigned_responder"] or "Unassigned — Triage Queue",
             "delayed": bool(c["delayed"]),
@@ -456,6 +487,21 @@ def create_case(payload):
                 now_iso,
             ),
         )
+
+        if payload.get("lat") is not None and payload.get("lng") is not None:
+            lat = float(payload["lat"])
+            lng = float(payload["lng"])
+            acc = float(payload.get("accuracy") or 0)
+            src = (payload.get("locationSource") or "gps").strip()
+            sos_t = (payload.get("sosType") or category).strip()
+            lbl = (payload.get("locationLabel") or location_hint).strip()
+            db.execute(
+                """
+                INSERT INTO locations (case_id, lat, lng, accuracy_m, label, sos_type, source, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (case_id, lat, lng, acc, lbl, sos_t, src, now_iso),
+            )
 
     data = list_cases_and_people()
     created = next((c for c in data["cases"] if c["id"] == case_id), None)
@@ -615,6 +661,73 @@ def update_call(call_id, patch):
         )
         updated = db.fetchone("SELECT * FROM calls WHERE id = ?", (call_id,))
     return {"call": _format_call_row(updated)}
+
+
+def upsert_location(payload):
+    init_db()
+    case_id = (payload.get("caseId") or "LIVE-PREVIEW").strip()
+    lat = float(payload.get("lat", 22.5726))
+    lng = float(payload.get("lng", 88.3639))
+    acc = float(payload.get("accuracy") or 0)
+    lbl = (payload.get("label") or f"{lat:.4f}° N, {lng:.4f}° E").strip()
+    sos_type = (payload.get("sosType") or "").strip()
+    source = (payload.get("source") or "gps").strip()
+    now_iso = datetime.utcnow().isoformat() + "Z"
+    with _DBConn() as db:
+        row = db.fetchone("SELECT case_id FROM locations WHERE case_id = ?", (case_id,))
+        if row:
+            db.execute(
+                """
+                UPDATE locations
+                SET lat = ?, lng = ?, accuracy_m = ?, label = ?, sos_type = ?, source = ?, updated_at = ?
+                WHERE case_id = ?
+                """,
+                (lat, lng, acc, lbl, sos_type, source, now_iso, case_id),
+            )
+        else:
+            db.execute(
+                """
+                INSERT INTO locations (case_id, lat, lng, accuracy_m, label, sos_type, source, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (case_id, lat, lng, acc, lbl, sos_type, source, now_iso),
+            )
+        if case_id != "LIVE-PREVIEW":
+            db.execute("UPDATE cases SET location_hint = ? WHERE id = ?", (lbl, case_id))
+        saved = db.fetchone("SELECT * FROM locations WHERE case_id = ?", (case_id,))
+    return {
+        "location": {
+            "caseId": saved["case_id"],
+            "lat": float(saved["lat"]),
+            "lng": float(saved["lng"]),
+            "accuracy": float(saved["accuracy_m"] or 0),
+            "label": saved["label"],
+            "sosType": saved["sos_type"],
+            "source": saved["source"],
+            "updatedAt": saved["updated_at"],
+        }
+    }
+
+
+def list_locations():
+    init_db()
+    with _DBConn() as db:
+        rows = db.fetchall("SELECT * FROM locations ORDER BY updated_at DESC")
+    return {
+        "locations": [
+            {
+                "caseId": r["case_id"],
+                "lat": float(r["lat"]),
+                "lng": float(r["lng"]),
+                "accuracy": float(r["accuracy_m"] or 0),
+                "label": r["label"],
+                "sosType": r["sos_type"],
+                "source": r["source"],
+                "updatedAt": r["updated_at"],
+            }
+            for r in rows
+        ]
+    }
 
 
 def get_storage_mode():
