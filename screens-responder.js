@@ -125,7 +125,7 @@
 
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <span class="badge badge-amber" style="margin-bottom:4px;">Manager Interface</span>
+              <span class="badge badge-amber" style="margin-bottom:4px;">Responder Interface</span>
               <h1 class="screen-title" style="font-size:22px;">Response Center</h1>
               <p class="muted-text">Role: ${esc(state.user.name || 'Duty Coordinator')} (Access Logged)</p>
             </div>
@@ -598,8 +598,8 @@
 
               <div class="card">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                  <h2 class="section-title" style="margin:0;">Authorized Managers &amp; Govt IDs</h2>
-                  <button type="button" class="btn btn-primary btn-sm" style="min-height:32px;font-size:12px;" data-action="pre-reg-govt-open">Generate Govt ID</button>
+                  <h2 class="section-title" style="margin:0;">Authorized Responders &amp; Govt IDs</h2>
+                  <button type="button" class="btn btn-primary btn-sm" style="min-height:32px;font-size:12px;" data-action="pre-reg-govt-open">Register &amp; Issue Govt ID</button>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:5px;max-height:130px;overflow-y:auto;">
                   ${((state.authDirectory && state.authDirectory.govtIds) || []).map(g => `

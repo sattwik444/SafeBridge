@@ -160,12 +160,12 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <span class="badge badge-teal">Role-Based Account</span>
               <span class="badge badge-neutral" id="account-counter-badge">
-                Users: ${counts.users ?? demoUsers.length} · Managers: ${counts.managers ?? demoMgrs.length}
+                Users: ${counts.users ?? demoUsers.length} · Responders: ${counts.managers ?? demoMgrs.length}
               </span>
             </div>
             <h1 class="screen-title" style="margin-top:8px;">Sign in or continue without an account</h1>
             <p class="body-text" style="margin-top:6px;">
-              Accounts automatically match your SafeBridge interface by Date of Birth (3–10 Child, 11–17 Teen, 18+ Adult) and verified Government IDs for Managers.
+              Accounts automatically match your SafeBridge interface by Date of Birth (3–10 Child, 11–17 Teen, 18+ Adult) and verified Government IDs for Responders.
             </p>
           </div>
 
@@ -177,8 +177,8 @@
                 <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Aadhaar + DOB auto-routes Child (3–10), Teen (11–17), or Adult (18+).</span>
               </button>
               <button type="button" class="role-card manager-role ${role === 'manager' ? 'selected' : ''}" data-action="select-login-role" data-role="manager">
-                <strong style="font-size:15px;">Manager</strong>
-                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Requires system-issued Government ID, Aadhaar &amp; DOB.</span>
+                <strong style="font-size:15px;">Responder</strong>
+                <span style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">Requires Manager Portal Govt ID, Aadhaar &amp; DOB.</span>
               </button>
             </div>
           </div>
@@ -205,7 +205,7 @@
           ` : `
             <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <strong style="font-size:12.5px;color:#92400E;">Authorized Manager Roster (${demoMgrs.length})</strong>
+                <strong style="font-size:12.5px;color:#92400E;">Authorized Responder Roster (${demoMgrs.length})</strong>
                 <span class="muted-text" style="font-size:11px;">Govt IDs: ${counts.authorizedGovtIds ?? (dir.govtIds || []).length}</span>
               </div>
               <div class="chip-row">
@@ -219,7 +219,7 @@
           `}
 
           <div class="card" style="display:flex;flex-direction:column;gap:11px;">
-            <h2 class="section-title">${role === 'manager' ? 'Manager Login' : 'User Login'}</h2>
+            <h2 class="section-title">${role === 'manager' ? 'Responder Login' : 'User Login'}</h2>
             <div class="field-group">
               <label class="field-label" for="login-email">Email or username (e.g. Swastika, Aarav)</label>
               <input id="login-email" class="input" type="text" value="${esc(defaultIdentifier)}" />
@@ -230,16 +230,18 @@
             </div>
             ${role === 'manager' ? `
               <div class="field-group">
-                <label class="field-label" for="login-govtid">Government ID (System Issued Unique ID)</label>
+                <label class="field-label" for="login-govtid">Government ID (Issued by Manager PC Portal)</label>
                 <input id="login-govtid" class="input" type="text" value="${esc(defaultGovtId)}" placeholder="e.g. GOV-SB-1001" style="text-transform:uppercase;" />
               </div>
             ` : ''}
             <button type="button" class="btn btn-primary" data-action="login-submit">
-              ${role === 'manager' ? 'Login as Manager (Response Center)' : 'Sign In'}
+              ${role === 'manager' ? 'Login as Responder (Response Center)' : 'Sign In'}
             </button>
             ${role === 'manager' ? `
-              <button type="button" class="btn btn-soft-teal" data-action="pre-reg-govt-open">1. Pre-Register Officer &amp; Generate Govt ID</button>
-              <button type="button" class="btn btn-secondary" data-action="create-account-open">2. Create Manager Account (with Govt ID)</button>
+              <button type="button" class="btn btn-secondary" data-action="create-account-open">Create Responder Account (with Govt ID)</button>
+              <div style="font-size:12px;color:var(--ink-secondary);line-height:1.35;">
+                New responder? Generate their Government ID in the <strong>Manager Portal (PC)</strong> first, then register here.
+              </div>
             ` : `
               <button type="button" class="btn btn-secondary" data-action="create-account-open">Create User Account (Aadhaar + DOB)</button>
             `}
@@ -253,7 +255,7 @@
             <strong>2 separate role interfaces:</strong>
             <ul style="margin:6px 0 0 18px;padding:0;color:var(--ink-secondary);line-height:1.45;">
               <li><strong>User:</strong> Logs in directly to Child (3–10), Teen (11–17), or Adult (18+) by Date of Birth, and auto-upgrades as age passes.</li>
-              <li><strong>Manager:</strong> Must first be pre-registered to receive a unique Government ID before registering and logging in.</li>
+              <li><strong>Responder:</strong> Must first be pre-registered in the Government Manager Portal (PC) to receive a unique Government ID before registering and logging in here.</li>
             </ul>
           </div>
         </div>

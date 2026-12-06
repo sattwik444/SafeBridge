@@ -1102,11 +1102,11 @@
       'safe-communication': 'Safe Contact',
       'trusted-contacts': 'Trusted Contacts',
       'rights': 'Know Your Rights',
-      'profile': isManager ? 'Manager Profile' : 'Profile & Settings',
+      'profile': isManager ? 'Responder Profile' : 'Profile & Settings',
       'disguise-settings': 'Disguise & Access',
       'security-settings': 'App Lock & Security',
       'responder-chat': 'Support Guide',
-      'responder-dashboard': 'Manager Center',
+      'responder-dashboard': 'Responder Center',
       'responder-people': 'Person Profiles',
       'responder-person': 'Person History',
       'responder-case': 'Case Review',
@@ -1953,7 +1953,7 @@
         st.security.locked = false;
         Store.persistAll();
         navigate('responder-dashboard', false);
-        toast('Switched to Manager Response Center');
+        toast('Switched to Responder Center');
         break;
       case 'view-single':
         setDisplayMode('single');
@@ -2034,7 +2034,7 @@
               return;
             }
             if (role === 'manager' && (acc.govtId || '').toUpperCase() !== govtId) {
-              toast('Government ID does not match this Manager account.');
+              toast('Government ID does not match this Responder account.');
               return;
             }
           } else {
@@ -2043,7 +2043,7 @@
           applyLoggedInUserAccount(acc, false);
           openWorkspaceForRole();
           if (acc.role === 'manager') {
-            toast(`Signed in as Manager ${acc.name} (${acc.govtId})`);
+            toast(`Signed in as Responder ${acc.name} (${acc.govtId})`);
           } else {
             const age = Store.computeAgeFromDob(acc.dob);
             const band = Store.ageBandForAge(age);
@@ -2074,9 +2074,9 @@
         break;
       case 'pre-reg-govt-open': {
         openModal(`
-          <h2 class="section-title">1. Pre-Register Manager in System</h2>
+          <h2 class="section-title">Pre-Register Responder in Manager Portal</h2>
           <p class="body-text" style="font-size:13px;">
-            System authorizes the officer first and generates a unique Government ID needed for registration &amp; login.
+            Government Portal authorizes the responder first and generates a unique Government ID required for phone registration &amp; login.
           </p>
           <div class="field-group">
             <label class="field-label" for="gov-name">Full Name</label>
@@ -2129,9 +2129,8 @@
               <div style="font-size:22px;font-weight:800;color:var(--teal-primary);letter-spacing:0.06em;margin-top:4px;">${esc(gid)}</div>
               <div style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">Assigned to ${esc(name)} · Aadhaar ${esc(Store.maskAadhaar(aadhaar))}</div>
             </div>
-            <p class="body-text" style="font-size:13px;">Now use this Government ID to complete Manager Registration or log in.</p>
-            <button type="button" class="btn btn-primary" data-action="create-account-open" data-prefill-name="${esc(name)}" data-prefill-email="${esc(email)}" data-prefill-aadhaar="${esc(aadhaar)}" data-prefill-dob="${esc(dob)}" data-prefill-govtid="${esc(gid)}">2. Continue to Create Manager Account</button>
-            <button type="button" class="btn btn-ghost" data-action="close-modal">Done</button>
+            <p class="body-text" style="font-size:13px;">Give this Government ID to the responder so they can register and sign in on their phone.</p>
+            <button type="button" class="btn btn-primary" data-action="close-modal">Done</button>
           `);
         });
         break;
@@ -2148,15 +2147,15 @@
         const initTierLbl = initBand === '3-10' ? 'Child Interface (3–10)' : initBand === '11-17' ? 'Teenager Interface (11–17)' : 'Adult Interface (18+)';
         const userCount = (st.authDirectory && st.authDirectory.counts && st.authDirectory.counts.users) || 3;
         openModal(`
-          <h2 class="section-title">Create ${role === 'manager' ? 'Manager' : 'User'} Account</h2>
+          <h2 class="section-title">Create ${role === 'manager' ? 'Responder' : 'User'} Account</h2>
           <p class="body-text" style="font-size:13px;">
             ${role === 'manager'
-              ? 'Enter the Government ID generated from pre-registration along with your Aadhaar & Date of Birth.'
+              ? 'Enter the Government ID generated from the Manager PC Portal along with your Aadhaar & Date of Birth.'
               : `Registered Users: <strong>${userCount}</strong> · Age Counter automatically selects your Child, Teen, or Adult interface.`}
           </p>
           <div class="field-group">
             <label class="field-label" for="reg-name">Name</label>
-            <input id="reg-name" class="input" type="text" value="${esc(pName)}" placeholder="${role === 'manager' ? 'Officer Name' : 'Your Name (e.g. Swastika)'}" />
+            <input id="reg-name" class="input" type="text" value="${esc(pName)}" placeholder="${role === 'manager' ? 'Responder Name' : 'Your Name (e.g. Swastika)'}" />
           </div>
           <div class="field-group">
             <label class="field-label" for="reg-email">Email</label>
@@ -2177,13 +2176,13 @@
           </div>
           ${role === 'manager' ? `
             <div class="field-group">
-              <label class="field-label" for="reg-govtid">Government ID (From System Pre-Registration)</label>
+              <label class="field-label" for="reg-govtid">Government ID (From Manager PC Portal)</label>
               <input id="reg-govtid" class="input" type="text" value="${esc(pGid)}" placeholder="e.g. GOV-SB-2048" style="text-transform:uppercase;" />
             </div>
           ` : ''}
           <div class="field-group">
             <label class="field-label" for="reg-pass">${role === 'manager' ? 'Passcode' : 'Password / PIN (Optional — can also set inside Security)'}</label>
-            <input id="reg-pass" class="input" type="password" placeholder="${role === 'manager' ? 'Create manager passcode' : 'Optional passcode'}" />
+            <input id="reg-pass" class="input" type="password" placeholder="${role === 'manager' ? 'Create responder passcode' : 'Optional passcode'}" />
           </div>
           <button type="button" class="btn btn-primary" data-action="reg-confirm">Register &amp; Sign In</button>
           <button type="button" class="btn btn-ghost" data-action="close-modal">Cancel</button>
@@ -2229,7 +2228,7 @@
           closeModal();
           openWorkspaceForRole();
           if (role === 'manager') {
-            toast(`Manager ${acc.name} registered & signed in (${acc.govtId})`);
+            toast(`Responder ${acc.name} registered & signed in (${acc.govtId})`);
           } else {
             const age = Store.computeAgeFromDob(acc.dob);
             toast(`${acc.name} registered (Age ${age}) — routed by Date of Birth`);

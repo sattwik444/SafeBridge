@@ -409,10 +409,10 @@
       return `
         <div class="screen-scroll">
           <div>
-            ${isManager ? `<span class="badge badge-amber" style="margin-bottom:6px;">Manager Interface</span>` : ''}
-            <h1 class="screen-title">${isManager ? 'Manager Profile &amp; Security' : 'Profile &amp; Accessibility'}</h1>
+            ${isManager ? `<span class="badge badge-amber" style="margin-bottom:6px;">Responder Interface</span>` : ''}
+            <h1 class="screen-title">${isManager ? 'Responder Profile &amp; Security' : 'Profile &amp; Accessibility'}</h1>
             <p class="body-text" style="margin-top:4px;">
-              ${state.user.loggedIn ? `Signed in as ${esc(state.user.name)} (${esc(state.user.role)})` : 'Using SafeBridge without an account'}
+              ${state.user.loggedIn ? `Signed in as ${esc(state.user.name)} (${isManager ? 'responder' : esc(state.user.role)})` : 'Using SafeBridge without an account'}
             </p>
           </div>
 
